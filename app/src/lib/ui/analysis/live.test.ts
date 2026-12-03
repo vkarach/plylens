@@ -16,7 +16,6 @@ function fakeEngine() {
       calls.push({ fen, opts, onInfo: onInfo! });
       return new Promise<EngineLine[]>(() => {});
     }),
-    stop: vi.fn(() => Promise.resolve()),
   };
   return { engine, calls };
 }
@@ -45,7 +44,8 @@ describe('live analysis', () => {
     await settle();
     expect(fake.calls).toHaveLength(1);
     expect(fake.calls[0].fen).toBe(A);
-    expect(fake.calls[0].opts).toEqual({ infinite: true, multiPV: 3 });
+    expect(fake.calls[0].opts).toMatchObject({ infinite: true, multiPV: 3 });
+    expect(fake.calls[0].opts.signal?.aborted).toBe(false);
   });
 
   it('accepts lines for the current fen and exposes their depth', async () => {
@@ -63,6 +63,7 @@ describe('live analysis', () => {
     live.toggle();
     await settle();
     live.follow(B);
+    expect(fake.calls[0].opts.signal?.aborted).toBe(true);
     fake.calls[0].onInfo([line(20)], A);
     expect(live.lines).toEqual([]);
     await settle();
@@ -104,14 +105,14 @@ describe('live analysis', () => {
     expect(fake.calls[0].fen).toBe(A);
   });
 
-  it('toggle off stops the engine and clears the lines', async () => {
+  it('toggle off aborts its search and clears the lines', async () => {
     live.follow(A);
     live.toggle();
     await settle();
     fake.calls[0].onInfo([line(9)], A);
     live.toggle();
     expect(live.enabled).toBe(false);
-    expect(fake.engine.stop).toHaveBeenCalled();
+    expect(fake.calls[0].opts.signal?.aborted).toBe(true);
     expect(live.lines).toEqual([]);
     fake.calls[0].onInfo([line(10)], A);
     expect(live.lines).toEqual([]);
@@ -123,27 +124,24 @@ describe('live analysis', () => {
     expect(fake.engine.analyze).not.toHaveBeenCalled();
   });
 
-  it('holds still while paused without touching the engine, and resumes on the current fen', async () => {
+  it('holds still while paused and resumes on the current fen', async () => {
     live.toggle();
     live.setPaused(true);
     live.follow(A);
     await settle();
     expect(fake.engine.analyze).not.toHaveBeenCalled();
-    live.toggle();
-    live.toggle();
-    expect(fake.engine.stop).not.toHaveBeenCalled();
     live.follow(B);
     live.setPaused(false);
     await settle();
     expect(fake.calls.map((c) => c.fen)).toEqual([B]);
   });
 
-  it('stops the engine while hidden and resumes when shown again', async () => {
+  it('aborts its search while hidden and resumes when shown again', async () => {
     live.follow(A);
     live.toggle();
     await settle();
     live.setVisible(false);
-    expect(fake.engine.stop).toHaveBeenCalledTimes(1);
+    expect(fake.calls[0].opts.signal?.aborted).toBe(true);
     live.follow(B);
     await settle();
     expect(fake.calls).toHaveLength(1);

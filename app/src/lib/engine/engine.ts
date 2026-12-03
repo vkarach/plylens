@@ -7,6 +7,7 @@ export interface AnalyzeOptions {
   movetime?: number;
   infinite?: boolean;
   multiPV: number;
+  signal?: AbortSignal;
 }
 
 interface Job {
@@ -63,10 +64,12 @@ export class Engine {
   }
 
   async analyze(fen: string, opts: AnalyzeOptions, onInfo?: (lines: EngineLine[], fen: string) => void): Promise<EngineLine[]> {
+    const { signal } = opts;
+    if (signal?.aborted) return [];
     const ticket = ++this.ticket;
     await this.stop();
     if (this.failure) throw this.failure;
-    if (ticket !== this.ticket || this.terminated || !positionFromFen(fen).hasDests()) return [];
+    if (ticket !== this.ticket || signal?.aborted || this.terminated || !positionFromFen(fen).hasDests()) return [];
     let resolve!: (lines: EngineLine[]) => void;
     let reject!: (error: Error) => void;
     const done = new Promise<EngineLine[]>((res, rej) => {
@@ -74,7 +77,13 @@ export class Engine {
       reject = rej;
     });
     const turn = fen.split(' ')[1] === 'b' ? 'b' : 'w';
-    this.job = { fen, turn, lines: new Map(), onInfo, stopping: false, resolve, reject, done };
+    const job: Job = { fen, turn, lines: new Map(), onInfo, stopping: false, resolve, reject, done };
+    this.job = job;
+    if (signal) {
+      const abort = () => void (this.job === job && this.stop());
+      signal.addEventListener('abort', abort, { once: true });
+      void done.finally(() => signal.removeEventListener('abort', abort)).catch(() => undefined);
+    }
     this.send(`setoption name MultiPV value ${opts.multiPV}`);
     this.send(`position fen ${fen}`);
     this.send(goCommand(opts));

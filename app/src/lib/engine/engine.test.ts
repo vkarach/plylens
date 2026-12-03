@@ -144,6 +144,37 @@ describe('Engine', () => {
     await expect(run).resolves.toEqual([]);
   });
 
+  it('an abort signal stops only the search it was passed to', async () => {
+    const engine = await Engine.create('lite-single');
+    const w = FakeWorker.last;
+    const first = new AbortController();
+    const run = engine.analyze(START, { infinite: true, multiPV: 1, signal: first.signal });
+    await flush();
+    first.abort();
+    await expect(run).resolves.toEqual([]);
+    expect(w.posted.filter((m) => m === 'stop')).toHaveLength(1);
+
+    const stale = new AbortController();
+    const old = engine.analyze(START, { depth: 5, multiPV: 1, signal: stale.signal });
+    const next = engine.analyze(AFTER_E4, { infinite: true, multiPV: 1 });
+    await expect(old).resolves.toEqual([]);
+    await flush();
+    const stops = w.posted.filter((m) => m === 'stop').length;
+    stale.abort();
+    await flush();
+    expect(w.posted.filter((m) => m === 'stop')).toHaveLength(stops);
+    w.emit('info depth 3 multipv 1 score cp 10 pv e7e5\nbestmove e7e5');
+    expect(await next).toEqual([{ multipv: 1, depth: 3, score: { cp: -10 }, pv: ['e7e5'] }]);
+  });
+
+  it('an already aborted signal never starts a search', async () => {
+    const engine = await Engine.create('lite-single');
+    const w = FakeWorker.last;
+    const before = w.posted.length;
+    expect(await engine.analyze(START, { depth: 5, multiPV: 1, signal: AbortSignal.abort() })).toEqual([]);
+    expect(w.posted.length).toBe(before);
+  });
+
   it('terminate kills the worker and settles the running search', async () => {
     const engine = await Engine.create('lite-single');
     const run = engine.analyze(START, { infinite: true, multiPV: 1 });
