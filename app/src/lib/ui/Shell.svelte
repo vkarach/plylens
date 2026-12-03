@@ -9,6 +9,7 @@
   import AnalysisPanel from './analysis/AnalysisPanel.svelte';
   import { live } from './analysis/live.svelte';
   import { describeMove } from './format';
+  import { claimsPointerFocus, ownsKeys } from './keys';
   import { showsBest } from './review/coach';
   import ReviewPanel from './review/ReviewPanel.svelte';
   import Tabs from './Tabs.svelte';
@@ -51,8 +52,12 @@
     F: () => session.flip(),
   };
 
-  function ownsKeys(target: EventTarget | null): boolean {
-    return target instanceof Element && !!target.closest('input, textarea, select, [contenteditable], [focusgroup], dialog');
+  let shell: HTMLElement;
+
+  function onmousedown(event: MouseEvent) {
+    if (event.target instanceof Node && shell.contains(event.target) && !claimsPointerFocus(event.target, document.activeElement)) {
+      event.preventDefault();
+    }
   }
 
   // Space still activates a focused button or link
@@ -82,9 +87,9 @@
   }
 </script>
 
-<svelte:window {onkeydown} onpointerdown={warmUp} onhashchange={() => applyDeepLink(location.hash)} />
+<svelte:window {onkeydown} {onmousedown} onpointerdown={warmUp} onhashchange={() => applyDeepLink(location.hash)} />
 
-<main class="shell">
+<main class="shell" bind:this={shell}>
   <h1 class="visually-hidden">ChessAnalyzer</h1>
 
   <div class="eval">
