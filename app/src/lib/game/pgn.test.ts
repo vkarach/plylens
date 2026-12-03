@@ -3,7 +3,7 @@ import chesscom from './fixtures/chesscom.pgn?raw';
 import lichess from './fixtures/lichess.pgn?raw';
 import setup from './fixtures/setup.pgn?raw';
 import multi from './fixtures/multi.pgn?raw';
-import { parsePgn, summarize, toPgn } from './pgn';
+import { parsePgn, pgnFrom, summarize, toPgn } from './pgn';
 import { mainline } from './tree';
 
 const sans = (text: string) => mainline(parsePgn(text)[0]).map((n) => n.san);
@@ -67,6 +67,29 @@ describe('parsePgn', () => {
   it('keeps clocks through toPgn', () => {
     const again = parsePgn(toPgn(parsePgn(chesscom)[0]))[0];
     expect(mainline(again)[3].clock).toBe(175);
+  });
+});
+
+describe('pgnFrom', () => {
+  it('exports a variation with its sublines from the position before it', () => {
+    const game = parsePgn(lichess)[0];
+    const fork = mainline(game)[5];
+    const c3 = fork.children[1];
+    const text = pgnFrom(game, [...mainline(game).slice(0, 6).map((n) => n.id), c3.id]);
+    expect(text).toContain('[SetUp "1"]');
+    expect(text).toContain('4. c3');
+    expect(text).not.toContain('alpha');
+    const again = parsePgn(text)[0];
+    expect(again.root.fen).toBe(fork.fen);
+    expect(mainline(again).map((n) => n.san)).toEqual(['c3', 'Nf6', 'd4', 'exd4']);
+    expect(mainline(again)[1].children.map((n) => n.san)).toEqual(['d4', 'd3']);
+  });
+
+  it('omits the setup headers from the standard start', () => {
+    const game = parsePgn(lichess)[0];
+    const text = pgnFrom(game, [game.root.children[0].id]);
+    expect(text).not.toContain('SetUp');
+    expect(sans(text)).toEqual(mainline(game).map((n) => n.san));
   });
 });
 

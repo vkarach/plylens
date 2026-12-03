@@ -19,6 +19,7 @@
     "@microsoft/focusgroup-polyfill": "^1.6.0",
     "chessops": "^0.15.2",
     "idb": "^8.0.4",
+    "input-switch-polyfill": "^1.12.0",
     "lz-string": "^1.5.0",
     "stockfish": "^19.0.1",
     "svelte": "^5.60.0"

@@ -68,13 +68,15 @@ export function gameFromFen(fen: string, headers: Record<string, string> = {}): 
   };
 }
 
+export function findNode(game: Game, path: Path): GameNode | undefined {
+  let node: GameNode | undefined = game.root;
+  for (const id of path) node = node?.children.find((c) => c.id === id);
+  return node;
+}
+
 export function nodeAt(game: Game, path: Path): GameNode {
-  let node = game.root;
-  for (const id of path) {
-    const next = node.children.find((c) => c.id === id);
-    if (!next) throw new Error(`No node ${id} on path`);
-    node = next;
-  }
+  const node = findNode(game, path);
+  if (!node) throw new Error(`No node on path ${path.join('/')}`);
   return node;
 }
 

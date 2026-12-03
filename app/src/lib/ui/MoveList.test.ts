@@ -38,6 +38,24 @@ describe('MoveList', () => {
     ]);
   });
 
+  it('shows a mainline comment on its own row and resumes with a filler', () => {
+    load('1. e4 { king pawn } 1... e5 2. Nf3 *');
+    const { container } = render(MoveList);
+    expect([...container.querySelectorAll('.grid > *')].map(text)).toEqual(['1.', 'e4', '', 'king pawn', '1.', '...', 'e5', '2.', 'Nf3', '']);
+  });
+
+  it('shows variation comments inline after their move', () => {
+    load('1. e4 (1. d4 { queen pawn } 1... d5) 1... e5 *');
+    const { container } = render(MoveList);
+    expect(text(container.querySelector('.vars .line'))).toBe('1. d4 queen pawn 1... d5');
+  });
+
+  it('tags each move button with its path', () => {
+    load('1. e4 e5 *');
+    const { getByRole } = render(MoveList);
+    expect(getByRole('button', { name: 'e5' }).dataset.path).toBe(session.game.root.children[0].id + ' ' + session.game.root.children[0].children[0].id);
+  });
+
   it('marks the current move and jumps there on click', async () => {
     load('1. e4 e5 2. Nf3 *');
     const { getByRole } = render(MoveList);

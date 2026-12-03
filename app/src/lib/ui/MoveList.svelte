@@ -9,7 +9,7 @@
     node: GameNode;
     path: Path;
   }
-  type Row = { kind: 'move'; number: number; white?: Cell; black?: Cell } | { kind: 'vars'; lines: Cell[] };
+  type Row = { kind: 'move'; number: number; white?: Cell; black?: Cell } | { kind: 'comment'; text: string } | { kind: 'vars'; lines: Cell[] };
   interface LineItem {
     cell: Cell;
     numbered: boolean;
@@ -29,10 +29,9 @@
       const { number, white } = moveNumber(main);
       if (white || !row) out.push((row = { kind: 'move', number }));
       row[white ? 'white' : 'black'] = cell;
-      if (alts.length) {
-        out.push({ kind: 'vars', lines: alts.map((a) => ({ node: a, path: [...path, a.id] })) });
-        row = undefined;
-      }
+      if (main.comment) out.push({ kind: 'comment', text: main.comment });
+      if (alts.length) out.push({ kind: 'vars', lines: alts.map((a) => ({ node: a, path: [...path, a.id] })) });
+      if (main.comment || alts.length) row = undefined;
       parent = main;
       path = cell.path;
     }
@@ -44,11 +43,11 @@
     let { node, path } = start;
     while (node.children.length) {
       const [main, ...alts] = node.children;
-      const afterAlts = items[items.length - 1].alts.length > 0;
+      const interrupted = items[items.length - 1].alts.length > 0 || !!node.comment;
       const cell = { node: main, path: [...path, main.id] };
       items.push({
         cell,
-        numbered: moveNumber(main).white || afterAlts,
+        numbered: moveNumber(main).white || interrupted,
         alts: alts.map((a) => ({ node: a, path: [...path, a.id] })),
       });
       node = main;
@@ -76,6 +75,7 @@
     class="move"
     aria-current={current ? 'step' : undefined}
     tabindex={current ? 0 : -1}
+    data-path={cell.path.join(' ')}
     onclick={() => session.goTo(cell.path)}
   >
     {label}
@@ -89,6 +89,7 @@
 {#snippet variation(start: Cell)}
   {#each lineOf(start) as item (item.cell.node.id)}
     {@render move(item.cell, item.numbered ? moveLabel(item.cell.node) : item.cell.node.san)}
+    {#if item.cell.node.comment}<span class="comment">{item.cell.node.comment}</span>{/if}
     {#each item.alts as alt (alt.node.id)}
       <span class="nested">({@render variation(alt)})</span>
     {/each}
@@ -103,6 +104,8 @@
           <span class="number">{row.number}.</span>
           {#if row.white}{@render move(row.white, row.white.node.san)}{:else}<span class="filler">...</span>{/if}
           {#if row.black}{@render move(row.black, row.black.node.san)}{:else}<span></span>{/if}
+        {:else if row.kind === 'comment'}
+          <p class="comment row-comment">{row.text}</p>
         {:else}
           <div class="vars">
             {#each row.lines as line (line.node.id)}
@@ -189,6 +192,22 @@
 
   .nested {
     color: var(--text-sub);
+  }
+
+  .comment {
+    color: var(--text-sub);
+    font-style: italic;
+    overflow-wrap: anywhere;
+  }
+
+  .vars .comment {
+    margin-inline: 0.25rem;
+  }
+
+  .row-comment {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 0.25rem 0.5rem 0.25rem 1rem;
   }
 
   .nested .move {

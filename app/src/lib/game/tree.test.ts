@@ -4,6 +4,7 @@ import { parsePgn } from './pgn';
 import {
   addMove,
   deleteNode,
+  findNode,
   gameFromFen,
   IllegalMoveError,
   InvalidFenError,
@@ -108,5 +109,12 @@ describe('variations', () => {
     const line = mainline(game);
     expect(pathTo(game, line[2].id)).toEqual(line.slice(0, 3).map((n) => n.id));
     expect(pathTo(game, 'missing')).toBeUndefined();
+  });
+
+  it('finds a node by path or reports it missing', () => {
+    const game = parsePgn(lichess)[0];
+    const line = mainline(game);
+    expect(findNode(game, line.slice(0, 3).map((n) => n.id))).toBe(line[2]);
+    expect(findNode(game, [line[0].id, 'missing'])).toBeUndefined();
   });
 });

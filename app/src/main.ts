@@ -7,6 +7,8 @@ if (!Object.hasOwn(HTMLElement.prototype, 'focusGroup')) {
   void import('@microsoft/focusgroup-polyfill/shadowless').then(({ polyfillBodyAndObserve }) => polyfillBodyAndObserve());
 }
 
+if (!('switch' in HTMLInputElement.prototype)) void import('input-switch-polyfill');
+
 mount(App, { target: document.getElementById('app')! });
 
 if (import.meta.env.DEV) void import('./dev').then(({ installDevHooks }) => installDevHooks());

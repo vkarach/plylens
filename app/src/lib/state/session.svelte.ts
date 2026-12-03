@@ -1,11 +1,13 @@
 import {
   addMove,
   deleteNode,
+  findNode,
   gameFromFen,
   IllegalMoveError,
   mainlinePath,
   nodeAt,
   positionFromFen,
+  promoteVariation,
   type Color,
   type Game,
   type GameNode,
@@ -137,7 +139,40 @@ export class Session {
   }
 
   play(uci: string): void {
+    this.keepShownAt(this.path);
     this.goTo(addMove(this.game, this.path, uci));
+  }
+
+  playLine(ucis: string[]): void {
+    this.keepShownAt(this.path);
+    let end = this.path;
+    for (const uci of ucis) {
+      try {
+        end = addMove(this.game, end, uci);
+      } catch (error) {
+        if (error instanceof IllegalMoveError) break;
+        throw error;
+      }
+    }
+    this.goTo(end);
+  }
+
+  deleteAt(path: Path): void {
+    if (!path.length) return;
+    this.stopAutoplay();
+    if (startsWith(this.path, path)) this.moveTo(path.slice(0, -1));
+    if (this.shown?.root && startsWith(this.shown.root, path)) this.shown.root = undefined;
+    if (findNode(this.game, path)) deleteNode(this.game, path);
+  }
+
+  promote(path: Path): void {
+    this.keepShownAt(path);
+    promoteVariation(this.game, path);
+  }
+
+  setComment(path: Path, text: string): void {
+    this.keepShownAt(path);
+    nodeAt(this.game, path).comment = text.trim();
   }
 
   toggleAutoplay(intervalMs: number): void {
@@ -172,6 +207,13 @@ export class Session {
     const child = this.nextChild();
     if (child) this.moveTo([...this.path, child.id]);
     return !!child;
+  }
+
+  // editing a temporary line turns it into a real variation
+  private keepShownAt(path: Path): void {
+    if (!this.shown?.root || !startsWith(path, this.shown.root)) return;
+    this.shown = undefined;
+    this.lineOrigin = undefined;
   }
 
   private moveTo(path: Path): void {

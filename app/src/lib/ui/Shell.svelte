@@ -6,8 +6,9 @@
   import { settings } from '../state/settings.svelte';
   import Controls from './Controls.svelte';
   import EvalBar from './EvalBar.svelte';
+  import AnalysisPanel from './analysis/AnalysisPanel.svelte';
+  import { live } from './analysis/live.svelte';
   import { describeMove } from './format';
-  import MoveList from './MoveList.svelte';
   import { showsBest } from './review/coach';
   import ReviewPanel from './review/ReviewPanel.svelte';
 
@@ -22,9 +23,15 @@
   const badge = $derived<BoardBadge | undefined>(
     reviewed && lastMove ? { square: lastMove[1], classification: reviewed.classification } : undefined,
   );
-  const arrows = $derived<Arrow[]>(
-    reviewed && showsBest(reviewed, node.uci) ? [{ from: reviewed.bestUci.slice(0, 2), to: reviewed.bestUci.slice(2, 4), brush: 'best' }] : [],
-  );
+  const liveTop = $derived(session.tab === 'analysis' && live.enabled && live.fen === node.fen ? live.lines[0] : undefined);
+  const arrows = $derived.by<Arrow[]>(() => {
+    if (session.tab === 'analysis') {
+      const best = liveTop?.pv[0];
+      return best ? [{ from: best.slice(0, 2), to: best.slice(2, 4), brush: 'best' }] : [];
+    }
+    return reviewed && showsBest(reviewed, node.uci) ? [{ from: reviewed.bestUci.slice(0, 2), to: reviewed.bestUci.slice(2, 4), brush: 'best' }] : [];
+  });
+  const evalScore = $derived(liveTop?.score ?? reviewed?.scoreAfter);
   const announcement = $derived(node.san ? describeMove(node, reviewed?.classification) : 'Start position');
 
   const panels = $state<Partial<Record<Tab, HTMLElement>>>({});
@@ -44,10 +51,16 @@
     return target instanceof Element && !!target.closest('input, textarea, select, [contenteditable], [focusgroup], dialog');
   }
 
+  // Space still activates a focused button or link
+  function spaceAction(target: EventTarget | null): (() => void) | undefined {
+    if (session.tab !== 'analysis' || (target instanceof Element && target.closest('button, a, summary, label'))) return undefined;
+    return () => live.toggle();
+  }
+
   function onkeydown(event: KeyboardEvent) {
     warmUp();
     if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || ownsKeys(event.target)) return;
-    const action = KEYS[event.key];
+    const action = event.key === ' ' ? spaceAction(event.target) : KEYS[event.key];
     if (!action) return;
     event.preventDefault();
     action();
@@ -81,7 +94,7 @@
   <h1 class="visually-hidden">ChessAnalyzer</h1>
 
   <div class="eval">
-    <EvalBar score={reviewed?.scoreAfter} orientation={session.orientation} />
+    <EvalBar score={evalScore} orientation={session.orientation} />
   </div>
 
   <div class="board">
@@ -127,7 +140,7 @@
           bind:this={panels[tab.id]}
         >
           <div class="panel-body">
-            {#if tab.id === 'review'}<ReviewPanel />{:else}<MoveList />{/if}
+            {#if tab.id === 'review'}<ReviewPanel />{:else}<AnalysisPanel />{/if}
           </div>
         </div>
       {/each}

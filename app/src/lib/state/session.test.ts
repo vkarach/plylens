@@ -289,3 +289,131 @@ describe('showLine', () => {
     expect(sanAt(session)).toBe('Bb5');
   });
 });
+
+describe('editing the tree', () => {
+  const c3Path = () => {
+    const fork = mainlinePath(session.game, 6);
+    return [...fork, nodeAt(session.game, fork).children[1].id];
+  };
+
+  it('playLine follows existing moves and lands on the end', () => {
+    const before = countNodes(session.game);
+    session.goTo(mainlinePath(session.game, 6));
+    session.playLine(['c2c3', 'g8f6', 'd2d4']);
+    expect(sanAt(session)).toBe('d4');
+    expect(countNodes(session.game)).toBe(before);
+  });
+
+  it('playLine adds new moves as a permanent variation', () => {
+    const before = countNodes(session.game);
+    session.goTo(mainlinePath(session.game, 6));
+    session.playLine(['b1c3', 'd7d6']);
+    expect(sanAt(session)).toBe('d6');
+    expect(countNodes(session.game)).toBe(before + 2);
+    session.first();
+    expect(countNodes(session.game)).toBe(before + 2);
+    expect(mainlinePath(session.game, 7).length).toBe(7);
+    expect(nodeAt(session.game, mainlinePath(session.game, 7)).san).toBe('d3');
+  });
+
+  it('playLine stops at an illegal move', () => {
+    session.goTo(mainlinePath(session.game, 6));
+    session.playLine(['b1c3', 'e1e5']);
+    expect(sanAt(session)).toBe('Nc3');
+  });
+
+  it('a move played from inside a shown line keeps that line', () => {
+    vi.useFakeTimers();
+    const origin = mainlinePath(session.game, 5);
+    const before = countNodes(session.game);
+    session.showLine(origin, ['f1b5', 'a7a6', 'b5a4'], 100);
+    vi.advanceTimersByTime(300);
+    session.play('g8f6');
+    expect(session.lineOrigin).toBeUndefined();
+    session.goTo(origin);
+    expect(countNodes(session.game)).toBe(before + 4);
+  });
+
+  it('playLine from inside a shown line keeps that line', () => {
+    vi.useFakeTimers();
+    const origin = mainlinePath(session.game, 5);
+    const before = countNodes(session.game);
+    session.showLine(origin, ['f1b5', 'a7a6'], 100);
+    vi.advanceTimersByTime(200);
+    session.playLine(['b5a4']);
+    session.first();
+    expect(countNodes(session.game)).toBe(before + 3);
+  });
+
+  it('deleteAt removes a variation and keeps a path outside it', () => {
+    const fork = nodeAt(session.game, mainlinePath(session.game, 6));
+    session.goTo(mainlinePath(session.game, 3));
+    session.deleteAt(c3Path());
+    expect(fork.children.map((c) => c.san)).toEqual(['d3']);
+    expect(session.path).toEqual(mainlinePath(session.game, 3));
+  });
+
+  it('deleteAt moves to the parent when the current node is inside the deleted subtree', () => {
+    const c3 = c3Path();
+    session.goTo([...c3, nodeAt(session.game, c3).children[0].id]);
+    session.deleteAt(c3);
+    expect(session.path).toEqual(mainlinePath(session.game, 6));
+  });
+
+  it('deleteAt ignores the root', () => {
+    const before = countNodes(session.game);
+    session.deleteAt([]);
+    expect(countNodes(session.game)).toBe(before);
+  });
+
+  it('deleteAt on a shown line from inside it removes the line cleanly', () => {
+    vi.useFakeTimers();
+    const origin = mainlinePath(session.game, 5);
+    const before = countNodes(session.game);
+    session.showLine(origin, ['f1b5', 'a7a6', 'b5a4'], 100);
+    vi.advanceTimersByTime(300);
+    session.deleteAt(session.path.slice(0, 5));
+    expect(session.path).toEqual(origin.slice(0, -1));
+    expect(session.lineOrigin).toBeUndefined();
+    expect(countNodes(session.game)).toBe(before);
+    expect(() => session.goTo(origin)).not.toThrow();
+  });
+
+  it('deleteAt of an ancestor of the temporary part of a shown line leaves navigation working', () => {
+    vi.useFakeTimers();
+    const origin = mainlinePath(session.game, 5);
+    session.showLine(origin, ['f1c4', 'f8c5', 'h2h3'], 100);
+    vi.advanceTimersByTime(100);
+    expect(sanAt(session)).toBe('Bc4');
+    session.deleteAt(mainlinePath(session.game, 6));
+    expect(session.autoplaying).toBe(false);
+    expect(() => session.first()).not.toThrow();
+    expect(countNodes(session.game)).toBe(5);
+  });
+
+  it('promote makes a variation the mainline and keeps the current path', () => {
+    session.goTo(c3Path());
+    const path = session.path;
+    session.promote(c3Path());
+    expect(nodeAt(session.game, mainlinePath(session.game, 7)).san).toBe('c3');
+    expect(session.path).toEqual(path);
+  });
+
+  it('promote inside a shown line keeps that line', () => {
+    vi.useFakeTimers();
+    const origin = mainlinePath(session.game, 5);
+    const before = countNodes(session.game);
+    session.showLine(origin, ['f1b5', 'a7a6'], 100);
+    vi.advanceTimersByTime(200);
+    session.promote(session.path);
+    session.first();
+    expect(countNodes(session.game)).toBe(before + 2);
+    expect(nodeAt(session.game, mainlinePath(session.game, 5)).san).toBe('Bb5');
+  });
+
+  it('setComment edits the comment of a node', () => {
+    const path = mainlinePath(session.game, 2);
+    session.setComment(path, '  Solid reply. ');
+    expect(nodeAt(session.game, path).comment).toBe('Solid reply.');
+  });
+});

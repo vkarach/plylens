@@ -5,4 +5,8 @@ declare module 'svelte/elements' {
     focusgroup?: string | null;
     focusgroupstart?: '' | boolean | null;
   }
+
+  interface HTMLInputAttributes {
+    switch?: boolean | null;
+  }
 }

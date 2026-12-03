@@ -1,4 +1,4 @@
-import { makeFen } from 'chessops/fen';
+import { INITIAL_FEN, makeFen } from 'chessops/fen';
 import {
   ChildNode,
   makeComment,
@@ -12,7 +12,7 @@ import {
 } from 'chessops/pgn';
 import { makeSanAndPlay, parseSan } from 'chessops/san';
 import type { Chess } from 'chessops/chess';
-import { createNode, moveToUci, mainline, type Game, type GameNode } from './tree';
+import { createNode, moveToUci, mainline, nodeAt, type Game, type GameNode, type Path } from './tree';
 
 export interface GameSummary {
   white: string;
@@ -93,6 +93,15 @@ export function toPgn(game: Game): string {
   moves.children = game.root.children.map(toPgnNode);
   const pgnGame: PgnGame<PgnNodeData> = { headers: new Map(Object.entries(game.headers)), moves };
   return makePgn(pgnGame);
+}
+
+export function pgnFrom(game: Game, path: Path): string {
+  const node = nodeAt(game, path);
+  const start = nodeAt(game, path.slice(0, -1)).fen;
+  const headers = new Map(start === INITIAL_FEN ? [] : [['SetUp', '1'], ['FEN', start]]);
+  const moves = new Node<PgnNodeData>();
+  moves.children = [toPgnNode(node)];
+  return makePgn({ headers, moves });
 }
 
 const optionalNumber = (value: string | undefined): number | undefined => {
