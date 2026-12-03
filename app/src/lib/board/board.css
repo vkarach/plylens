@@ -1,0 +1,101 @@
+.board {
+  --sq-light: #ecdfda;
+  --sq-dark: #a98a90;
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  container-type: inline-size;
+}
+
+.board .cg-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+.board cg-board {
+  background: repeating-conic-gradient(var(--sq-dark) 0 25%, var(--sq-light) 0 50%) 0 0 / 25% 25%;
+  border-radius: 4px;
+  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 0.35);
+}
+
+.board cg-board square.last-move {
+  background-color: rgb(250 214 120 / 0.42);
+}
+
+.board cg-board square.tint {
+  background-color: color-mix(in srgb, var(--tint) 55%, transparent);
+}
+
+.board cg-board square.selected {
+  background-color: rgb(137 45 60 / 0.55);
+}
+
+.board cg-board square.move-dest {
+  background: radial-gradient(rgb(48 18 18 / 0.38) 19%, transparent 0);
+}
+
+.board cg-board square.oc.move-dest {
+  background: radial-gradient(transparent 0 79%, rgb(48 18 18 / 0.35) 80%);
+}
+
+.board cg-board square.move-dest:hover {
+  background: rgb(137 45 60 / 0.4);
+}
+
+.board cg-board square.check {
+  background: radial-gradient(ellipse at center, rgb(255 40 60 / 0.95) 0%, rgb(220 30 50 / 0.6) 30%, transparent 75%);
+}
+
+.board coords,
+.board coords.files {
+  font: 600 clamp(9px, 2cqi, 14px) / 1 system-ui, sans-serif;
+  opacity: 1;
+  text-transform: lowercase;
+}
+
+.board coords.ranks.left {
+  inset: 0 auto 0 0;
+  inline-size: auto;
+  block-size: 100%;
+  align-items: flex-start;
+}
+
+.board coords.ranks coord {
+  flex: 1 1 0;
+  padding: 0.25em 0 0 0.3em;
+  transform: none;
+}
+
+.board coords.files {
+  inset: auto 0 0 0;
+  inline-size: 100%;
+  block-size: auto;
+  align-items: flex-end;
+}
+
+.board coords.files coord {
+  flex: 1 1 0;
+  padding: 0 0.3em 0.2em 0;
+  text-align: end;
+}
+
+.board coord.coord-light {
+  color: var(--sq-dark);
+}
+
+.board coord.coord-dark {
+  color: var(--sq-light);
+}
+
+.board piece.pawn.white { background-image: var(--piece-white-pawn); }
+.board piece.knight.white { background-image: var(--piece-white-knight); }
+.board piece.bishop.white { background-image: var(--piece-white-bishop); }
+.board piece.rook.white { background-image: var(--piece-white-rook); }
+.board piece.queen.white { background-image: var(--piece-white-queen); }
+.board piece.king.white { background-image: var(--piece-white-king); }
+.board piece.pawn.black { background-image: var(--piece-black-pawn); }
+.board piece.knight.black { background-image: var(--piece-black-knight); }
+.board piece.bishop.black { background-image: var(--piece-black-bishop); }
+.board piece.rook.black { background-image: var(--piece-black-rook); }
+.board piece.queen.black { background-image: var(--piece-black-queen); }
+.board piece.king.black { background-image: var(--piece-black-king); }
