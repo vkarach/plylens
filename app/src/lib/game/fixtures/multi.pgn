@@ -1,0 +1,20 @@
+[Event "Game A"]
+[White "A1"]
+[Black "A2"]
+[Result "1/2-1/2"]
+
+1. d4 d5 2. c4 e6 1/2-1/2
+
+[Event "Game B"]
+[White "B1"]
+[Black "B2"]
+[Result "1-0"]
+
+1. e4 c5 2. Nf3 d6 1-0
+
+[Event "Game C"]
+[White "C1"]
+[Black "C2"]
+[Result "0-1"]
+
+1. c4 e5 0-1
