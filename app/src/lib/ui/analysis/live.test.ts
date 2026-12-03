@@ -71,6 +71,28 @@ describe('live analysis', () => {
     expect(live.lines).toEqual([line(5)]);
   });
 
+  it('is running only while enabled, unpaused and visible', () => {
+    expect(live.running).toBe(false);
+    live.toggle();
+    expect(live.running).toBe(true);
+    live.setPaused(true);
+    expect(live.running).toBe(false);
+    live.setPaused(false);
+    live.setVisible(false);
+    expect(live.running).toBe(false);
+    live.setVisible(true);
+    live.toggle();
+    expect(live.running).toBe(false);
+  });
+
+  it('is not running after the engine fails', async () => {
+    live = new LiveAnalysis(() => Promise.reject(new Error('no wasm')), () => 3);
+    live.follow(A);
+    live.toggle();
+    await settle();
+    expect(live.running).toBe(false);
+  });
+
   it('debounces rapid position changes into one analyze call', async () => {
     live.toggle();
     for (let i = 0; i < 10; i++) {

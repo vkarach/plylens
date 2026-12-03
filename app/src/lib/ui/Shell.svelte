@@ -1,6 +1,7 @@
 <script lang="ts">
   import Board from '../board/Board.svelte';
   import type { Arrow, BoardBadge } from '../board/logic';
+  import type { PositionScore } from '../review/math';
   import { preloadSounds } from '../sound/sound';
   import { session, type Tab } from '../state/session.svelte';
   import { settings } from '../state/settings.svelte';
@@ -38,7 +39,10 @@
     }
     return reviewed && showsBest(reviewed, node.uci) ? [{ from: reviewed.bestUci.slice(0, 2), to: reviewed.bestUci.slice(2, 4), brush: 'best' }] : [];
   });
-  const evalScore = $derived(liveTop?.score ?? reviewed?.scoreAfter);
+  const evalPending = $derived(session.tab === 'analysis' && live.running);
+  let heldScore: PositionScore | undefined;
+  // keep the previous score on screen until the new position's first result instead of snapping to even
+  const evalScore = $derived.by(() => (heldScore = liveTop?.score ?? reviewed?.scoreAfter ?? (evalPending ? heldScore : undefined)));
   const announcement = $derived(node.san ? describeMove(node, reviewed?.classification) : 'Start position');
 
   const KEYS: Record<string, () => void> = {

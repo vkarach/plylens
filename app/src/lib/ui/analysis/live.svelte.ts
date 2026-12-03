@@ -15,11 +15,12 @@ export class LiveAnalysis {
   lines: EngineLine[] = $state([]);
   error: string | undefined = $state();
   depth = $derived(this.lines[0]?.depth ?? 0);
+  private hidden = $state(false);
+  running = $derived(this.enabled && !this.paused && !this.hidden && !this.error);
 
   private timer: ReturnType<typeof setTimeout> | undefined;
   private generation = 0;
   private active: LiveEngine | undefined;
-  private hidden = false;
 
   constructor(
     private readonly engine: () => Promise<LiveEngine>,
