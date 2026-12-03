@@ -5,6 +5,7 @@
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
+    "postinstall": "node scripts/copy-engine.ts",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",

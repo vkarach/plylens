@@ -1,0 +1,124 @@
+import { positionFromFen } from '../game/tree';
+import { engineUrl, isThreaded, type EngineFlavor } from './flavor';
+import { parseInfo, type EngineLine } from './uci';
+
+export interface AnalyzeOptions {
+  depth?: number;
+  movetime?: number;
+  infinite?: boolean;
+  multiPV: number;
+}
+
+interface Job {
+  fen: string;
+  turn: 'w' | 'b';
+  lines: Map<number, EngineLine>;
+  onInfo?: (lines: EngineLine[], fen: string) => void;
+  stopping: boolean;
+  resolve: (lines: EngineLine[]) => void;
+  done: Promise<EngineLine[]>;
+}
+
+function defaultThreads(): number {
+  return Math.max(1, Math.min((navigator.hardwareConcurrency ?? 2) - 1, 4));
+}
+
+function goCommand(opts: AnalyzeOptions): string {
+  if (opts.infinite) return 'go infinite';
+  if (opts.movetime !== undefined) return `go movetime ${opts.movetime}`;
+  return `go depth ${opts.depth ?? 18}`;
+}
+
+export class Engine {
+  private job: Job | null = null;
+  private ticket = 0;
+  private terminated = false;
+  private waiters: { prefix: string; resolve: () => void }[] = [];
+
+  private constructor(private readonly worker: Worker) {
+    worker.addEventListener('message', (e: MessageEvent) => {
+      for (const line of String(e.data).split('\n')) this.onLine(line.trim());
+    });
+  }
+
+  static async create(flavor: EngineFlavor, opts: { threads?: number; hashMb?: number } = {}): Promise<Engine> {
+    const engine = new Engine(new Worker(engineUrl(flavor)));
+    await engine.command('uci', 'uciok');
+    if (isThreaded(flavor)) engine.send(`setoption name Threads value ${opts.threads ?? defaultThreads()}`);
+    engine.send(`setoption name Hash value ${opts.hashMb ?? 64}`);
+    await engine.command('isready', 'readyok');
+    return engine;
+  }
+
+  async analyze(fen: string, opts: AnalyzeOptions, onInfo?: (lines: EngineLine[], fen: string) => void): Promise<EngineLine[]> {
+    const ticket = ++this.ticket;
+    await this.stop();
+    if (ticket !== this.ticket || this.terminated || !positionFromFen(fen).hasDests()) return [];
+    let resolve!: (lines: EngineLine[]) => void;
+    const done = new Promise<EngineLine[]>((r) => (resolve = r));
+    const turn = fen.split(' ')[1] === 'b' ? 'b' : 'w';
+    this.job = { fen, turn, lines: new Map(), onInfo, stopping: false, resolve, done };
+    this.send(`setoption name MultiPV value ${opts.multiPV}`);
+    this.send(`position fen ${fen}`);
+    this.send(goCommand(opts));
+    return done;
+  }
+
+  async stop(): Promise<void> {
+    const job = this.job;
+    if (!job) return;
+    if (!job.stopping) {
+      job.stopping = true;
+      this.send('stop');
+    }
+    await job.done;
+  }
+
+  terminate(): void {
+    this.terminated = true;
+    this.worker.terminate();
+    this.finishJob();
+  }
+
+  private send(cmd: string): void {
+    this.worker.postMessage(cmd);
+  }
+
+  private command(cmd: string, reply: string): Promise<void> {
+    return new Promise((resolve) => {
+      this.waiters.push({ prefix: reply, resolve });
+      this.send(cmd);
+    });
+  }
+
+  private finishJob(): void {
+    const job = this.job;
+    if (!job) return;
+    this.job = null;
+    job.resolve(sortedLines(job));
+  }
+
+  private onLine(line: string): void {
+    if (!line) return;
+    const waiter = this.waiters.find((w) => line.startsWith(w.prefix));
+    if (waiter) {
+      this.waiters = this.waiters.filter((w) => w !== waiter);
+      waiter.resolve();
+      return;
+    }
+    const job = this.job;
+    if (!job) return;
+    if (line.startsWith('bestmove')) {
+      this.finishJob();
+      return;
+    }
+    const info = parseInfo(line, job.turn);
+    if (!info) return;
+    job.lines.set(info.multipv, info);
+    job.onInfo?.(sortedLines(job), job.fen);
+  }
+}
+
+function sortedLines(job: Job): EngineLine[] {
+  return [...job.lines.values()].sort((a, b) => a.multipv - b.multipv);
+}
