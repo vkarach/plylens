@@ -1,0 +1,14 @@
+{
+  "name": "chess-analyzer",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "workspaces": [
+    "shared",
+    "app"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w app",
+    "build": "npm run build -w app",
+    "test": "npm test --workspaces"
+  }
+}
