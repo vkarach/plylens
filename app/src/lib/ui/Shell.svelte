@@ -11,6 +11,12 @@
   import { describeMove } from './format';
   import { showsBest } from './review/coach';
   import ReviewPanel from './review/ReviewPanel.svelte';
+  import Tabs from './Tabs.svelte';
+  import ImportDialog from './import/ImportDialog.svelte';
+  import Library from './library/Library.svelte';
+  import SettingsDialog from './settings/SettingsDialog.svelte';
+  import { applyDeepLink } from '../deeplink-intake';
+  import { onMount } from 'svelte';
 
   const TABS: { id: Tab; label: string }[] = [
     { id: 'review', label: 'Review' },
@@ -33,8 +39,6 @@
   });
   const evalScore = $derived(liveTop?.score ?? reviewed?.scoreAfter);
   const announcement = $derived(node.san ? describeMove(node, reviewed?.classification) : 'Start position');
-
-  const panels = $state<Partial<Record<Tab, HTMLElement>>>({});
 
   const KEYS: Record<string, () => void> = {
     ArrowLeft: () => session.prev(),
@@ -66,18 +70,8 @@
     action();
   }
 
-  function select(tab: Tab) {
-    session.tab = tab;
-  }
-
-  $effect(() => {
-    const cleanups = TABS.map(({ id }) => {
-      const panel = panels[id];
-      const onmatch = () => select(id);
-      panel?.addEventListener('beforematch', onmatch);
-      return () => panel?.removeEventListener('beforematch', onmatch);
-    });
-    return () => cleanups.forEach((c) => c());
+  onMount(() => {
+    applyDeepLink(location.hash);
   });
 
   let warmed = false;
@@ -88,7 +82,7 @@
   }
 </script>
 
-<svelte:window {onkeydown} onpointerdown={warmUp} />
+<svelte:window {onkeydown} onpointerdown={warmUp} onhashchange={() => applyDeepLink(location.hash)} />
 
 <main class="shell">
   <h1 class="visually-hidden">ChessAnalyzer</h1>
@@ -116,39 +110,21 @@
   </div>
 
   <section class="panel" aria-label="Game panel">
-    <div class="tabs" role="tablist" focusgroup="tablist nomemory" aria-label="Panel mode">
-      {#each TABS as tab (tab.id)}
-        <button
-          type="button"
-          role="tab"
-          id="tab-{tab.id}"
-          aria-selected={session.tab === tab.id}
-          focusgroupstart={session.tab === tab.id ? '' : undefined}
-          onclick={() => select(tab.id)}
-          onfocus={() => select(tab.id)}
-        >
-          {tab.label}
-        </button>
-      {/each}
-    </div>
-    <div class="panels">
-      {#each TABS as tab (tab.id)}
-        <div
-          role="tabpanel"
-          aria-labelledby="tab-{tab.id}"
-          hidden={session.tab === tab.id ? undefined : 'until-found'}
-          bind:this={panels[tab.id]}
-        >
-          <div class="panel-body">
-            {#if tab.id === 'review'}<ReviewPanel />{:else}<AnalysisPanel />{/if}
-          </div>
+    <Tabs tabs={TABS} bind:selected={session.tab} label="Panel mode" idPrefix="panel">
+      {#snippet panel(id: Tab)}
+        <div class="panel-body">
+          {#if id === 'review'}<ReviewPanel />{:else}<AnalysisPanel />{/if}
         </div>
-      {/each}
-    </div>
+      {/snippet}
+    </Tabs>
   </section>
 
   <p class="visually-hidden" role="status">{announcement}</p>
 </main>
+
+<ImportDialog />
+<Library />
+<SettingsDialog />
 
 <style>
   .shell {
@@ -185,59 +161,6 @@
     overflow: hidden;
     border-radius: 8px;
     background: var(--panel);
-  }
-
-  .tabs {
-    display: flex;
-    flex: none;
-    overflow-x: auto;
-    border-block-end: 1px solid var(--bg-over);
-  }
-
-  .tabs button {
-    position: relative;
-    flex: 1 0 auto;
-    min-block-size: 2.75rem;
-    padding-inline: 1rem;
-    border: 0;
-    background: none;
-    color: var(--text-sub);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .tabs button[aria-selected='true'] {
-    color: var(--text);
-  }
-
-  .tabs button[aria-selected='true']::after {
-    content: '';
-    position: absolute;
-    inset: auto 0 0;
-    border-block-end: 3px solid var(--accent-light);
-  }
-
-  @media (hover: hover) {
-    .tabs button:hover {
-      color: var(--text);
-    }
-  }
-
-  .panels {
-    display: grid;
-    flex: 1;
-    min-block-size: 0;
-  }
-
-  .panels > [role='tabpanel'] {
-    grid-area: 1 / 1;
-    min-block-size: 0;
-  }
-
-  /* until-found keeps the empty box, which would sit over the visible panel and eat clicks */
-  .panels > [hidden] {
-    pointer-events: none;
   }
 
   .panel-body {

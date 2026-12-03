@@ -9,6 +9,8 @@ if (!Object.hasOwn(HTMLElement.prototype, 'focusGroup')) {
 
 if (!('switch' in HTMLInputElement.prototype)) void import('input-switch-polyfill');
 
+if (!('commandForElement' in HTMLButtonElement.prototype)) void import('invokers-polyfill');
+
 mount(App, { target: document.getElementById('app')! });
 
 if (import.meta.env.DEV) void import('./dev').then(({ installDevHooks }) => installDevHooks());

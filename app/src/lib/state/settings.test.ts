@@ -15,7 +15,14 @@ describe('loadSettings', () => {
       animationMs: 200,
       autoplayMs: 1000,
       pieceSet: 'cburnett',
+      chesscomUser: '',
+      lichessUser: '',
     });
+  });
+
+  it('keeps remembered usernames only when they look like usernames', () => {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ chesscomUser: 'Erik_2', lichessUser: '<script>' }));
+    expect(loadSettings()).toMatchObject({ chesscomUser: 'Erik_2', lichessUser: '' });
   });
 
   it('falls back to the defaults on corrupt JSON', () => {

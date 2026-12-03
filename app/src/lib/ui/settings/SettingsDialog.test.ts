@@ -1,0 +1,59 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render } from '@testing-library/svelte';
+import { defaultSettings, settings } from '../../state/settings.svelte';
+import SettingsDialog from './SettingsDialog.svelte';
+
+function setup() {
+  const view = render(SettingsDialog);
+  view.component.open();
+  return view;
+}
+
+beforeEach(() => {
+  Object.assign(settings, defaultSettings(), { flavor: 'lite-single' });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('SettingsDialog', () => {
+  it('disables threaded engines on a page that is not cross-origin isolated', () => {
+    vi.stubGlobal('crossOriginIsolated', false);
+    const { getByRole } = setup();
+    expect((getByRole('radio', { name: /Lite, single thread/ }) as HTMLInputElement).checked).toBe(true);
+    for (const name of [/Lite, multi-threaded/, /Full strength/]) {
+      const radio = getByRole('radio', { name }) as HTMLInputElement;
+      expect(radio.disabled).toBe(true);
+      expect(radio.getAttribute('aria-describedby')).toContain('settings-isolation');
+    }
+  });
+
+  it('switches to the full engine and warns about its download', async () => {
+    vi.stubGlobal('crossOriginIsolated', true);
+    const { getByRole } = setup();
+    const full = getByRole('radio', { name: /Full strength/ }) as HTMLInputElement;
+    expect(full.disabled).toBe(false);
+    expect(document.getElementById(full.getAttribute('aria-describedby')!)?.textContent).toContain('~94 MB download');
+    await fireEvent.click(full);
+    expect(settings.flavor).toBe('full');
+  });
+
+  it('edits ranges and shows their values', async () => {
+    const { getByRole, container } = setup();
+    await fireEvent.input(getByRole('slider', { name: 'Review depth' }), { target: { value: '20' } });
+    expect(settings.reviewDepth).toBe(20);
+    await fireEvent.input(getByRole('slider', { name: 'Volume' }), { target: { value: '0.35' } });
+    expect(settings.volume).toBe(0.35);
+    await fireEvent.input(getByRole('slider', { name: 'Autoplay speed' }), { target: { value: '1500' } });
+    const outputs = [...container.querySelectorAll('output')].map((o) => o.textContent);
+    expect(outputs).toEqual(expect.arrayContaining(['20', '35%', '1.5 s per move']));
+  });
+
+  it('mutes sounds from a switch', async () => {
+    const { getByRole } = setup();
+    await fireEvent.click(getByRole('checkbox', { name: 'Mute sounds' }));
+    expect(settings.muted).toBe(true);
+  });
+});

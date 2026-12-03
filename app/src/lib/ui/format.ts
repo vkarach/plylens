@@ -1,4 +1,5 @@
 import type { Score } from '../engine/uci';
+import type { GameSummary } from '../game/pgn';
 import type { GameNode } from '../game/tree';
 import type { Classification } from '../review/classify';
 
@@ -26,4 +27,32 @@ export function formatScore(score: Score): string {
 export function describeMove(node: Pick<GameNode, 'fen' | 'san'>, classification?: Classification): string {
   const label = moveLabel(node);
   return classification ? `${label}, ${SPOKEN[classification] ?? classification}` : label;
+}
+
+export function formatPlayer(name: string, elo?: number): string {
+  return elo === undefined ? name : `${name} (${elo})`;
+}
+
+const DAY = 86_400;
+
+export function formatTimeControl(tc: string): string | undefined {
+  const daily = /^1\/(\d+)$/.exec(tc);
+  if (daily) {
+    const days = Number(daily[1]) / DAY;
+    return `${days} ${days === 1 ? 'day' : 'days'} per move`;
+  }
+  const live = /^(\d+)(?:\+(\d+))?$/.exec(tc);
+  return live ? `${Number(live[1]) / 60}+${live[2] ?? 0}` : undefined;
+}
+
+export function formatGameMeta(summary: GameSummary): string {
+  const moves = Math.ceil(summary.plies / 2);
+  return [
+    summary.date?.replaceAll('.', '-'),
+    summary.timeControl && formatTimeControl(summary.timeControl),
+    `${moves} ${moves === 1 ? 'move' : 'moves'}`,
+    summary.event,
+  ]
+    .filter(Boolean)
+    .join(' / ');
 }

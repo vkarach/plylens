@@ -1,4 +1,5 @@
 import { defaultFlavor, type EngineFlavor } from '../engine/flavor';
+import { USERNAME } from '../import/types';
 import { setVolume } from '../sound/sound';
 
 export const SETTINGS_KEY = 'ca.settings.v1';
@@ -12,6 +13,8 @@ export interface Settings {
   animationMs: number;
   autoplayMs: number;
   pieceSet: 'cburnett';
+  chesscomUser: string;
+  lichessUser: string;
 }
 
 export function defaultSettings(): Settings {
@@ -24,10 +27,14 @@ export function defaultSettings(): Settings {
     animationMs: 200,
     autoplayMs: 1000,
     pieceSet: 'cburnett',
+    chesscomUser: '',
+    lichessUser: '',
   };
 }
 
 const inRange = (min: number, max: number) => (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+
+const username = (v: unknown) => v === '' || (typeof v === 'string' && USERNAME.test(v));
 
 const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   flavor: (v) => v === 'lite-single' || v === 'lite' || v === 'full',
@@ -38,6 +45,8 @@ const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   animationMs: inRange(0, 1000),
   autoplayMs: inRange(200, 10000),
   pieceSet: (v) => v === 'cburnett',
+  chesscomUser: username,
+  lichessUser: username,
 };
 
 function readStored(): Record<string, unknown> {

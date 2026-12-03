@@ -1,6 +1,7 @@
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { svelteTesting } from '@testing-library/svelte/vite';
 
 // Cross-origin isolation enables SharedArrayBuffer for the threaded Stockfish builds.
 const isolationHeaders = {
@@ -25,7 +26,7 @@ function switchPolyfillCss(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [svelte(), switchPolyfillCss()],
+  plugins: [svelte(), switchPolyfillCss(), svelteTesting({ resolveBrowser: false, autoCleanup: false })],
   server: { port: 5273, strictPort: true, headers: isolationHeaders },
   preview: { port: 5274, strictPort: true, headers: isolationHeaders },
   optimizeDeps: { exclude: [SWITCH_POLYFILL] },
