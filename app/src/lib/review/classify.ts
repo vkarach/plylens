@@ -2,18 +2,21 @@ import type { Role } from 'chessops/types';
 import { opposite } from 'chessops/util';
 import { positionFromFen, uciToMove } from '../game/tree';
 
-export type Classification =
-  | 'brilliant'
-  | 'great'
-  | 'best'
-  | 'excellent'
-  | 'good'
-  | 'book'
-  | 'inaccuracy'
-  | 'mistake'
-  | 'miss'
-  | 'blunder'
-  | 'forced';
+export const CLASSIFICATIONS = [
+  'brilliant',
+  'great',
+  'best',
+  'excellent',
+  'good',
+  'book',
+  'inaccuracy',
+  'mistake',
+  'miss',
+  'blunder',
+  'forced',
+] as const;
+
+export type Classification = (typeof CLASSIFICATIONS)[number];
 
 export interface MoveContext {
   fenBefore: string;
