@@ -1,12 +1,12 @@
 import type { Chess } from 'chessops/chess';
 import type { Engine } from '../engine/engine';
 import type { EngineFlavor } from '../engine/flavor';
-import type { EngineLine, Score } from '../engine/uci';
+import type { EngineLine } from '../engine/uci';
 import { mainline, positionFromFen, type Color, type Game, type GameNode } from '../game/tree';
 import { openingOf, type Opening } from '../openings/lookup';
 import { evalKey, getEval, putEval } from '../storage/db';
 import { CLASSIFICATIONS, classifyMove, type Classification } from './classify';
-import { gameAccuracy, moveAccuracy, winPercent } from './math';
+import { gameAccuracy, moveAccuracy, winPercent, type PositionScore } from './math';
 
 export const REVIEW_DEPTH = 16;
 export const REVIEW_MULTIPV = 2;
@@ -23,7 +23,7 @@ export interface ReviewedMove {
   winAfter: number;
   bestUci: string;
   bestPv: string[];
-  scoreAfter: Score;
+  scoreAfter: PositionScore;
 }
 
 export interface Review {
@@ -37,7 +37,7 @@ export interface Review {
 interface Evaluated {
   lines: EngineLine[];
   whiteWin: number;
-  score: Score;
+  score: PositionScore;
 }
 
 function abortError(): DOMException {
@@ -52,9 +52,8 @@ function legalCount(pos: Chess): number {
   return count;
 }
 
-// Mate is { mate: 0 } here: the side to move is already mated, so there is no engine line to report.
 function terminal(pos: Chess): Evaluated {
-  if (pos.isCheck()) return { lines: [], whiteWin: pos.turn === 'white' ? 0 : 100, score: { mate: 0 } };
+  if (pos.isCheck()) return { lines: [], whiteWin: pos.turn === 'white' ? 0 : 100, score: { mated: pos.turn } };
   return { lines: [], whiteWin: 50, score: { cp: 0 } };
 }
 

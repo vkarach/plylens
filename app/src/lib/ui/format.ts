@@ -1,7 +1,7 @@
-import type { Score } from '../engine/uci';
 import type { GameSummary } from '../game/pgn';
 import type { GameNode } from '../game/tree';
 import type { Classification } from '../review/classify';
+import type { PositionScore } from '../review/math';
 
 const SPOKEN: Partial<Record<Classification, string>> = { best: 'best move', book: 'book move', forced: 'forced move' };
 
@@ -18,8 +18,9 @@ export function moveLabel(node: Pick<GameNode, 'fen' | 'san'>): string {
   return `${number}${white ? '.' : '...'} ${node.san}`;
 }
 
-export function formatScore(score: Score): string {
-  if ('mate' in score) return score.mate ? `#${score.mate}` : '#';
+export function formatScore(score: PositionScore): string {
+  if ('mated' in score) return score.mated === 'white' ? '0-1' : '1-0';
+  if ('mate' in score) return `#${score.mate}`;
   const pawns = (score.cp / 100).toFixed(2);
   return score.cp > 0 ? `+${pawns}` : pawns;
 }

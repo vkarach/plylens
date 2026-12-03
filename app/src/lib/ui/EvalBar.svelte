@@ -1,11 +1,11 @@
 <script lang="ts">
-  import type { Score } from '../engine/uci';
+  import type { PositionScore } from '../review/math';
   import type { Color } from '../game/tree';
   import { winPercent } from '../review/math';
   import { formatScore } from './format';
 
   interface Props {
-    score?: Score;
+    score?: PositionScore;
     orientation: Color;
   }
 

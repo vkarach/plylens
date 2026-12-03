@@ -118,7 +118,7 @@ describe('runReview', () => {
     expect(engine.calls).toHaveLength(4);
     expect(review.moves).toHaveLength(4);
     expect(review.moves[3].winAfter).toBe(100);
-    expect(review.moves[3].scoreAfter).toEqual({ mate: 0 });
+    expect(review.moves[3].scoreAfter).toEqual({ mated: 'white' });
   });
 
   it('rejects with AbortError and keeps only finished evals cached', async () => {

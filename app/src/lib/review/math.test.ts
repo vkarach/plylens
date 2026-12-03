@@ -20,6 +20,11 @@ describe('winPercent', () => {
     expect(winPercent({ mate: 4 })).toBe(100);
     expect(winPercent({ mate: -2 })).toBe(0);
   });
+
+  it('gives a delivered checkmate to the mating side', () => {
+    expect(winPercent({ mated: 'black' })).toBe(100);
+    expect(winPercent({ mated: 'white' })).toBe(0);
+  });
 });
 
 describe('moveAccuracy', () => {

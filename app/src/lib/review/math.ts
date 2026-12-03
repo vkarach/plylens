@@ -1,9 +1,12 @@
 import type { Color } from '../game/tree';
 import type { Score } from '../engine/uci';
 
+export type PositionScore = Score | { mated: Color };
+
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
-export function winPercent(score: Score): number {
+export function winPercent(score: PositionScore): number {
+  if ('mated' in score) return score.mated === 'white' ? 0 : 100;
   if ('mate' in score) return score.mate > 0 ? 100 : 0;
   const cp = clamp(score.cp, -1000, 1000);
   return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);

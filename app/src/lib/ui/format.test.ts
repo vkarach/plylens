@@ -30,7 +30,11 @@ describe('formatScore', () => {
   it('formats mates', () => {
     expect(formatScore({ mate: 3 })).toBe('#3');
     expect(formatScore({ mate: -2 })).toBe('#-2');
-    expect(formatScore({ mate: 0 })).toBe('#');
+  });
+
+  it('formats a delivered checkmate as the result', () => {
+    expect(formatScore({ mated: 'black' })).toBe('1-0');
+    expect(formatScore({ mated: 'white' })).toBe('0-1');
   });
 });
 
