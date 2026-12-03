@@ -217,7 +217,7 @@ export class Session {
   }
 
   private moveTo(path: Path): void {
-    const forward = isAhead(path, this.path);
+    const moved = path.length !== this.path.length || !startsWith(path, this.path);
     this.path = path;
     const shown = this.shown;
     const onLine = shown && isAhead(path, shown.base) && (startsWith(shown.end, path) || (!!shown.root && startsWith(path, shown.root)));
@@ -226,7 +226,7 @@ export class Session {
       this.shown = undefined;
       this.lineOrigin = undefined;
     }
-    if (forward) playSound(soundFor(this.node.san, positionFromFen(this.node.fen).isEnd()));
+    if (moved && path.length) playSound(soundFor(this.node.san, positionFromFen(this.node.fen).isEnd()));
   }
 }
 

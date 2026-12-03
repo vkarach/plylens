@@ -99,12 +99,23 @@ describe('navigation', () => {
 });
 
 describe('sounds', () => {
-  it('play on forward steps only', () => {
-    session.next();
-    expect(playSound).toHaveBeenCalledWith('move');
+  it('play the sound of the landed move on every step, silent at the start position', () => {
+    session.load(session.game, { ply: 10 });
     vi.mocked(playSound).mockClear();
     session.prev();
+    expect(sanAt(session)).toBe('Ng5');
+    expect(playSound).toHaveBeenLastCalledWith('move');
+    session.goTo(mainlinePath(session.game, 10));
+    expect(playSound).toHaveBeenLastCalledWith('castle');
+    vi.mocked(playSound).mockClear();
     session.first();
+    expect(playSound).not.toHaveBeenCalled();
+  });
+
+  it('stay silent when the position does not change', () => {
+    session.goTo(mainlinePath(session.game, 3));
+    vi.mocked(playSound).mockClear();
+    session.goTo(mainlinePath(session.game, 3));
     expect(playSound).not.toHaveBeenCalled();
   });
 
