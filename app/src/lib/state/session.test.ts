@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import lichess from '../game/fixtures/lichess.pgn?raw';
 import { parsePgn } from '../game/pgn';
 import { mainlinePath, nodeAt, type Game } from '../game/tree';
+import type { Review } from '../review/runner';
 import { playSound } from '../sound/sound';
 import { Session } from './session.svelte';
 
@@ -156,5 +157,135 @@ describe('autoplay', () => {
     expect(session.autoplaying).toBe(false);
     vi.advanceTimersByTime(500);
     expect(session.path).toEqual([]);
+  });
+});
+
+describe('review run', () => {
+  const REVIEW: Review = { moves: [], accuracy: { white: 90, black: 80 }, counts: {} as never, keyMoments: [] };
+
+  function deferred() {
+    let resolve!: (r: Review) => void;
+    let reject!: (e: unknown) => void;
+    const promise = new Promise<Review>((res, rej) => ((resolve = res), (reject = rej)));
+    return { promise, resolve, reject };
+  }
+
+  it('tracks progress, stores the review and plays the reveal sound', async () => {
+    const d = deferred();
+    let report!: (done: number, total: number) => void;
+    const done = session.startReview((game, onProgress) => {
+      expect(game).toBe(session.game);
+      report = onProgress;
+      return d.promise;
+    });
+    expect(session.reviewProgress).toBe(0);
+    report(5, 20);
+    expect(session.reviewProgress).toBe(0.25);
+    d.resolve(REVIEW);
+    await done;
+    expect(session.review).toEqual(REVIEW);
+    expect(session.reviewProgress).toBeUndefined();
+    expect(playSound).toHaveBeenCalledWith('badge');
+  });
+
+  it('cancel aborts the run and leaves no review', async () => {
+    const d = deferred();
+    let signal!: AbortSignal;
+    const done = session.startReview((_, __, s) => {
+      signal = s;
+      return d.promise;
+    });
+    session.cancelReview();
+    expect(signal.aborted).toBe(true);
+    expect(session.reviewProgress).toBeUndefined();
+    d.reject(new DOMException('Review aborted', 'AbortError'));
+    await done;
+    expect(session.review).toBeUndefined();
+    expect(session.reviewError).toBeUndefined();
+  });
+
+  it('loading another game aborts the run and ignores a late result', async () => {
+    const d = deferred();
+    let signal!: AbortSignal;
+    const done = session.startReview((_, __, s) => {
+      signal = s;
+      return d.promise;
+    });
+    session.load(parsePgn(lichess)[0]);
+    expect(signal.aborted).toBe(true);
+    d.resolve(REVIEW);
+    await done;
+    expect(session.review).toBeUndefined();
+  });
+
+  it('a second start while running is ignored', async () => {
+    const d = deferred();
+    const run = vi.fn(() => d.promise);
+    const done = session.startReview(run);
+    void session.startReview(run);
+    expect(run).toHaveBeenCalledTimes(1);
+    d.resolve(REVIEW);
+    await done;
+  });
+
+  it('reports a failure', async () => {
+    await session.startReview(() => Promise.reject(new Error('engine crashed')));
+    expect(session.reviewError).toBe('engine crashed');
+    expect(session.reviewProgress).toBeUndefined();
+  });
+});
+
+describe('showLine', () => {
+  it('plays the line from before the move as a temporary variation and removes it on leaving', () => {
+    vi.useFakeTimers();
+    const origin = mainlinePath(session.game, 5);
+    const from = origin.slice(0, -1);
+    const before = countNodes(session.game);
+    session.showLine(origin, ['f1b5', 'a7a6', 'b5a4'], 100);
+    expect(session.path).toEqual(from);
+    expect(session.lineOrigin).toEqual(origin);
+    expect(session.autoplaying).toBe(true);
+    expect(countNodes(session.game)).toBe(before + 3);
+    vi.advanceTimersByTime(300);
+    expect(sanAt(session)).toBe('Ba4');
+    expect(session.autoplaying).toBe(false);
+    session.prev();
+    expect(countNodes(session.game)).toBe(before + 3);
+    expect(session.lineOrigin).toEqual(origin);
+    session.goTo(origin);
+    expect(countNodes(session.game)).toBe(before);
+    expect(session.lineOrigin).toBeUndefined();
+    expect(sanAt(session)).toBe('Bc4');
+  });
+
+  it('follows existing moves without deleting them', () => {
+    vi.useFakeTimers();
+    const origin = mainlinePath(session.game, 5);
+    const before = countNodes(session.game);
+    session.showLine(origin, ['f1c4', 'f8c5', 'h2h3'], 100);
+    expect(countNodes(session.game)).toBe(before + 1);
+    vi.advanceTimersByTime(300);
+    expect(sanAt(session)).toBe('h3');
+    session.first();
+    expect(countNodes(session.game)).toBe(before);
+    expect(session.lineOrigin).toBeUndefined();
+    expect(nodeAt(session.game, mainlinePath(session.game, 6)).san).toBe('Bc5');
+  });
+
+  it('forgets the origin when stepping past a line made only of existing moves', () => {
+    vi.useFakeTimers();
+    const origin = mainlinePath(session.game, 5);
+    session.showLine(origin, ['f1c4'], 100);
+    vi.advanceTimersByTime(100);
+    expect(session.lineOrigin).toEqual(origin);
+    session.next();
+    expect(session.lineOrigin).toBeUndefined();
+  });
+
+  it('stops at an illegal move in the line', () => {
+    vi.useFakeTimers();
+    session.showLine(mainlinePath(session.game, 5), ['f1b5', 'e1e5'], 100);
+    vi.advanceTimersByTime(500);
+    expect(sanAt(session)).toBe('Bb5');
   });
 });

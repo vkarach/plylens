@@ -11,8 +11,8 @@ describe('app shell', () => {
   });
 
   it('renders the shell with board controls and an announced start position', () => {
-    const { getByRole } = render(App);
+    const { getByRole, getAllByRole } = render(App);
     expect(getByRole('toolbar', { name: 'Board controls' })).toBeTruthy();
-    expect(getByRole('status').textContent).toBe('Start position');
+    expect(getAllByRole('status').map((s) => s.textContent)).toContain('Start position');
   });
 });

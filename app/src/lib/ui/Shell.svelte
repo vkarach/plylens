@@ -1,6 +1,6 @@
 <script lang="ts">
   import Board from '../board/Board.svelte';
-  import type { BoardBadge } from '../board/logic';
+  import type { Arrow, BoardBadge } from '../board/logic';
   import { preloadSounds } from '../sound/sound';
   import { session, type Tab } from '../state/session.svelte';
   import { settings } from '../state/settings.svelte';
@@ -8,6 +8,8 @@
   import EvalBar from './EvalBar.svelte';
   import { describeMove } from './format';
   import MoveList from './MoveList.svelte';
+  import { showsBest } from './review/coach';
+  import ReviewPanel from './review/ReviewPanel.svelte';
 
   const TABS: { id: Tab; label: string }[] = [
     { id: 'review', label: 'Review' },
@@ -19,6 +21,9 @@
   const lastMove = $derived<[string, string] | undefined>(node.uci ? [node.uci.slice(0, 2), node.uci.slice(2, 4)] : undefined);
   const badge = $derived<BoardBadge | undefined>(
     reviewed && lastMove ? { square: lastMove[1], classification: reviewed.classification } : undefined,
+  );
+  const arrows = $derived<Arrow[]>(
+    reviewed && showsBest(reviewed, node.uci) ? [{ from: reviewed.bestUci.slice(0, 2), to: reviewed.bestUci.slice(2, 4), brush: 'best' }] : [],
   );
   const announcement = $derived(node.san ? describeMove(node, reviewed?.classification) : 'Start position');
 
@@ -85,7 +90,7 @@
       orientation={session.orientation}
       {lastMove}
       movable={true}
-      arrows={[]}
+      {arrows}
       {badge}
       pieceSet={settings.pieceSet}
       animationMs={settings.animationMs}
@@ -122,7 +127,7 @@
           bind:this={panels[tab.id]}
         >
           <div class="panel-body">
-            <MoveList />
+            {#if tab.id === 'review'}<ReviewPanel />{:else}<MoveList />{/if}
           </div>
         </div>
       {/each}

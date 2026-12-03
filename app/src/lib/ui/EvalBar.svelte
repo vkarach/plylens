@@ -36,8 +36,10 @@
     overflow: hidden;
     inline-size: 100%;
     block-size: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--eval-edge);
     border-radius: 4px;
-    background: var(--bg-deep);
+    background: var(--eval-black);
     container-type: inline-size;
   }
 
@@ -46,7 +48,7 @@
   }
 
   .white {
-    background: #ecdfda;
+    background: var(--eval-white);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -61,12 +63,12 @@
     inset-block-start: 0.25rem;
     font: 700 clamp(8px, 34cqi, 11px) / 1 system-ui, sans-serif;
     text-align: center;
-    color: #ecdfda;
+    color: var(--eval-white);
   }
 
   .score.on-white {
     inset-block: auto 0.25rem;
-    color: var(--bg-deep);
+    color: var(--eval-black);
   }
 
   .flipped .score {

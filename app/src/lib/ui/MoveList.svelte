@@ -3,6 +3,7 @@
   import type { GameNode, Path } from '../game/tree';
   import { session } from '../state/session.svelte';
   import { moveLabel, moveNumber } from './format';
+  import ClassIcon from './review/ClassIcon.svelte';
 
   interface Cell {
     node: GameNode;
@@ -79,12 +80,8 @@
   >
     {label}
     {#if reviewed}
-      {@const badge = BADGES[reviewed.classification]}
-      <svg class="badge" viewBox="0 0 100 100" aria-hidden="true">
-        <circle cx="50" cy="50" r="48" fill={badge.color} />
-        {@html badge.glyph}
-      </svg>
-      <span class="visually-hidden">, {badge.label}</span>
+      <ClassIcon classification={reviewed.classification} />
+      <span class="visually-hidden">, {BADGES[reviewed.classification].label}</span>
     {/if}
   </button>
 {/snippet}
@@ -174,12 +171,6 @@
     .move:not([aria-current='step']):hover {
       background: var(--bg-over);
     }
-  }
-
-  .badge {
-    flex: none;
-    inline-size: 1em;
-    block-size: 1em;
   }
 
   .vars {
