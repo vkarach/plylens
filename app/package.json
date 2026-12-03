@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "postinstall": "node scripts/copy-engine.ts",
+    "build:openings": "node scripts/build-openings.ts",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
