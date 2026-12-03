@@ -3,4 +3,10 @@ import './styles/tokens.css';
 import './styles/base.css';
 import App from './App.svelte';
 
+if (!Object.hasOwn(HTMLElement.prototype, 'focusGroup')) {
+  void import('@microsoft/focusgroup-polyfill/shadowless').then(({ polyfillBodyAndObserve }) => polyfillBodyAndObserve());
+}
+
 mount(App, { target: document.getElementById('app')! });
+
+if (import.meta.env.DEV) void import('./dev').then(({ installDevHooks }) => installDevHooks());

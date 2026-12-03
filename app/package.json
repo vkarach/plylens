@@ -16,6 +16,7 @@
   "dependencies": {
     "@ca/shared": "^0.1.0",
     "@lichess-org/chessground": "^10.5.0",
+    "@microsoft/focusgroup-polyfill": "^1.6.0",
     "chessops": "^0.15.2",
     "idb": "^8.0.4",
     "lz-string": "^1.5.0",

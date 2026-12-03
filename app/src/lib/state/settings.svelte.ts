@@ -1,0 +1,74 @@
+import { defaultFlavor, type EngineFlavor } from '../engine/flavor';
+import { setVolume } from '../sound/sound';
+
+export const SETTINGS_KEY = 'ca.settings.v1';
+
+export interface Settings {
+  flavor: EngineFlavor;
+  reviewDepth: number;
+  analysisLines: number;
+  volume: number;
+  muted: boolean;
+  animationMs: number;
+  autoplayMs: number;
+  pieceSet: 'cburnett';
+}
+
+export function defaultSettings(): Settings {
+  return {
+    flavor: defaultFlavor(),
+    reviewDepth: 16,
+    analysisLines: 3,
+    volume: 0.7,
+    muted: false,
+    animationMs: 200,
+    autoplayMs: 1000,
+    pieceSet: 'cburnett',
+  };
+}
+
+const inRange = (min: number, max: number) => (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+
+const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
+  flavor: (v) => v === 'lite-single' || v === 'lite' || v === 'full',
+  reviewDepth: inRange(8, 30),
+  analysisLines: inRange(1, 5),
+  volume: inRange(0, 1),
+  muted: (v) => typeof v === 'boolean',
+  animationMs: inRange(0, 1000),
+  autoplayMs: inRange(200, 10000),
+  pieceSet: (v) => v === 'cburnett',
+};
+
+function readStored(): Record<string, unknown> {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function loadSettings(): Settings {
+  const stored = readStored();
+  const settings = defaultSettings();
+  for (const key of Object.keys(VALID) as (keyof Settings)[]) {
+    if (VALID[key](stored[key])) (settings as unknown as Record<string, unknown>)[key] = stored[key];
+  }
+  return settings;
+}
+
+export function saveSettings(value: Settings): void {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(value));
+  } catch (error) {
+    console.warn('settings not saved', error);
+  }
+}
+
+export const settings: Settings = $state(loadSettings());
+
+$effect.root(() => {
+  $effect(() => saveSettings($state.snapshot(settings)));
+  $effect(() => setVolume(settings.muted ? 0 : settings.volume));
+});

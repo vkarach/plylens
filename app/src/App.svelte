@@ -1,3 +1,5 @@
-<main>
-  <h1>ChessAnalyzer</h1>
-</main>
+<script lang="ts">
+  import Shell from './lib/ui/Shell.svelte';
+</script>
+
+<Shell />
