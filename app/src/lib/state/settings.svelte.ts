@@ -37,7 +37,8 @@ const inRange = (min: number, max: number) => (v: unknown) => typeof v === 'numb
 const username = (v: unknown) => v === '' || (typeof v === 'string' && USERNAME.test(v));
 
 const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
-  flavor: (v) => v === 'lite-single' || v === 'lite' || v === 'full',
+  // a threaded build saved on an isolated page cannot start on one that is not
+  flavor: (v) => v === 'lite-single' || ((v === 'lite' || v === 'full') && !!globalThis.crossOriginIsolated),
   reviewDepth: inRange(8, 30),
   analysisLines: inRange(1, 5),
   volume: inRange(0, 1),

@@ -10,7 +10,9 @@ class FakeWorker {
   static last: FakeWorker;
   posted: string[] = [];
   url: string;
+  static failOnLoad = false;
   private listeners: ((e: MessageEvent) => void)[] = [];
+  private errorListeners: ((e: ErrorEvent) => void)[] = [];
   terminated = false;
 
   constructor(url: string | URL) {
@@ -18,16 +20,24 @@ class FakeWorker {
     FakeWorker.last = this;
   }
 
-  addEventListener(_type: 'message', fn: (e: MessageEvent) => void) {
-    this.listeners.push(fn);
+  addEventListener(type: 'message', fn: (e: MessageEvent) => void): void;
+  addEventListener(type: 'error', fn: (e: ErrorEvent) => void): void;
+  addEventListener(type: 'message' | 'error', fn: ((e: MessageEvent) => void) | ((e: ErrorEvent) => void)) {
+    if (type === 'error') this.errorListeners.push(fn as (e: ErrorEvent) => void);
+    else this.listeners.push(fn as (e: MessageEvent) => void);
   }
 
   removeEventListener(_type: 'message', fn: (e: MessageEvent) => void) {
     this.listeners = this.listeners.filter((l) => l !== fn);
   }
 
+  fail(message: string) {
+    queueMicrotask(() => this.errorListeners.forEach((l) => l({ message, preventDefault() {} } as ErrorEvent)));
+  }
+
   postMessage(msg: string) {
     this.posted.push(msg);
+    if (msg === 'uci' && FakeWorker.failOnLoad) return this.fail('NetworkError: failed to fetch stockfish-19.wasm');
     if (msg === 'uci') this.emit('id name Stockfish 19\nuciok');
     if (msg === 'isready') this.emit('readyok');
     if (msg === 'stop') this.emit('bestmove e2e4');
@@ -49,6 +59,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  FakeWorker.failOnLoad = false;
   vi.unstubAllGlobals();
 });
 
@@ -140,5 +151,22 @@ describe('Engine', () => {
     engine.terminate();
     expect(FakeWorker.last.terminated).toBe(true);
     await expect(run).resolves.toEqual([]);
+  });
+
+  it('create rejects when the worker fails to load', async () => {
+    FakeWorker.failOnLoad = true;
+    await expect(Engine.create('full')).rejects.toThrow(/Engine failed to load: NetworkError/);
+    expect(FakeWorker.last.terminated).toBe(true);
+  });
+
+  it('a crash rejects the running search and every later one', async () => {
+    const engine = await Engine.create('lite-single');
+    const run = engine.analyze(START, { infinite: true, multiPV: 1 });
+    await flush();
+    FakeWorker.last.fail('RuntimeError: unreachable');
+    await expect(run).rejects.toThrow('Engine crashed: RuntimeError: unreachable');
+    expect(engine.alive).toBe(false);
+    await expect(engine.stop()).resolves.toBeUndefined();
+    await expect(engine.analyze(AFTER_E4, { depth: 5, multiPV: 1 })).rejects.toThrow('Engine crashed');
   });
 });

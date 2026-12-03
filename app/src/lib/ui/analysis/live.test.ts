@@ -137,4 +137,13 @@ describe('live analysis', () => {
     await settle();
     expect(live.error).toBe('no wasm');
   });
+
+  it('reports an engine that crashes mid-search', async () => {
+    vi.mocked(fake.engine.analyze).mockRejectedValueOnce(new Error('Engine crashed: out of memory'));
+    live.follow(A);
+    live.toggle();
+    await settle();
+    expect(live.error).toBe('Engine crashed: out of memory');
+    expect(live.lines).toEqual([]);
+  });
 });

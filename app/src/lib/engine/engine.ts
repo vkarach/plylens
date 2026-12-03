@@ -16,6 +16,7 @@ interface Job {
   onInfo?: (lines: EngineLine[], fen: string) => void;
   stopping: boolean;
   resolve: (lines: EngineLine[]) => void;
+  reject: (error: Error) => void;
   done: Promise<EngineLine[]>;
 }
 
@@ -33,11 +34,17 @@ export class Engine {
   private job: Job | null = null;
   private ticket = 0;
   private terminated = false;
-  private waiters: { prefix: string; resolve: () => void }[] = [];
+  private ready = false;
+  private failure: Error | undefined;
+  private waiters: { prefix: string; resolve: () => void; reject: (error: Error) => void }[] = [];
 
   private constructor(private readonly worker: Worker) {
     worker.addEventListener('message', (e: MessageEvent) => {
       for (const line of String(e.data).split('\n')) this.onLine(line.trim());
+    });
+    worker.addEventListener('error', (e: ErrorEvent) => {
+      e.preventDefault();
+      this.fail(new Error(`${this.ready ? 'Engine crashed' : 'Engine failed to load'}: ${e.message || 'unknown error'}`));
     });
   }
 
@@ -47,17 +54,27 @@ export class Engine {
     if (isThreaded(flavor)) engine.send(`setoption name Threads value ${opts.threads ?? defaultThreads()}`);
     engine.send(`setoption name Hash value ${opts.hashMb ?? 64}`);
     await engine.command('isready', 'readyok');
+    engine.ready = true;
     return engine;
+  }
+
+  get alive(): boolean {
+    return !this.terminated;
   }
 
   async analyze(fen: string, opts: AnalyzeOptions, onInfo?: (lines: EngineLine[], fen: string) => void): Promise<EngineLine[]> {
     const ticket = ++this.ticket;
     await this.stop();
+    if (this.failure) throw this.failure;
     if (ticket !== this.ticket || this.terminated || !positionFromFen(fen).hasDests()) return [];
     let resolve!: (lines: EngineLine[]) => void;
-    const done = new Promise<EngineLine[]>((r) => (resolve = r));
+    let reject!: (error: Error) => void;
+    const done = new Promise<EngineLine[]>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
     const turn = fen.split(' ')[1] === 'b' ? 'b' : 'w';
-    this.job = { fen, turn, lines: new Map(), onInfo, stopping: false, resolve, done };
+    this.job = { fen, turn, lines: new Map(), onInfo, stopping: false, resolve, reject, done };
     this.send(`setoption name MultiPV value ${opts.multiPV}`);
     this.send(`position fen ${fen}`);
     this.send(goCommand(opts));
@@ -71,7 +88,7 @@ export class Engine {
       job.stopping = true;
       this.send('stop');
     }
-    await job.done;
+    await job.done.catch(() => undefined);
   }
 
   terminate(): void {
@@ -80,13 +97,26 @@ export class Engine {
     this.finishJob();
   }
 
+  private fail(error: Error): void {
+    if (this.failure) return;
+    this.failure = error;
+    this.terminated = true;
+    this.worker.terminate();
+    for (const waiter of this.waiters) waiter.reject(error);
+    this.waiters = [];
+    const job = this.job;
+    this.job = null;
+    job?.reject(error);
+  }
+
   private send(cmd: string): void {
     this.worker.postMessage(cmd);
   }
 
   private command(cmd: string, reply: string): Promise<void> {
-    return new Promise((resolve) => {
-      this.waiters.push({ prefix: reply, resolve });
+    if (this.failure) return Promise.reject(this.failure);
+    return new Promise((resolve, reject) => {
+      this.waiters.push({ prefix: reply, resolve, reject });
       this.send(cmd);
     });
   }

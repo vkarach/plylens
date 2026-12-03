@@ -3,7 +3,7 @@ import { Engine } from './engine';
 import { resetSharedEngine, sharedEngine } from './provider';
 
 function fakeEngine() {
-  return { terminate: vi.fn() } as unknown as Engine;
+  return { terminate: vi.fn(), alive: true } as unknown as Engine;
 }
 
 beforeEach(() => {
@@ -34,5 +34,14 @@ describe('sharedEngine', () => {
     vi.spyOn(Engine, 'create').mockRejectedValueOnce(new Error('no wasm')).mockResolvedValueOnce(engine);
     await expect(sharedEngine('lite')).rejects.toThrow('no wasm');
     expect(await sharedEngine('lite')).toBe(engine);
+  });
+
+  it('replaces an engine that crashed', async () => {
+    const dead = fakeEngine();
+    const fresh = fakeEngine();
+    vi.spyOn(Engine, 'create').mockResolvedValueOnce(dead).mockResolvedValueOnce(fresh);
+    await sharedEngine('lite');
+    (dead as { alive: boolean }).alive = false;
+    expect(await sharedEngine('lite')).toBe(fresh);
   });
 });

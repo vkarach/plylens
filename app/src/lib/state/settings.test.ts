@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultFlavor } from '../engine/flavor';
 import { defaultSettings, loadSettings, saveSettings, SETTINGS_KEY } from './settings.svelte';
 
 beforeEach(() => localStorage.clear());
+afterEach(() => vi.unstubAllGlobals());
 
 describe('loadSettings', () => {
   it('uses the defaults when nothing is stored', () => {
@@ -40,7 +41,18 @@ describe('loadSettings', () => {
     expect(loadSettings()).toEqual({ ...defaultSettings(), reviewDepth: 20 });
   });
 
+  it('drops a stored threaded flavor on a page that is not cross-origin isolated', () => {
+    vi.stubGlobal('crossOriginIsolated', false);
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ flavor: 'full' }));
+    expect(loadSettings().flavor).toBe('lite-single');
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ flavor: 'lite' }));
+    expect(loadSettings().flavor).toBe('lite-single');
+    vi.stubGlobal('crossOriginIsolated', true);
+    expect(loadSettings().flavor).toBe('lite');
+  });
+
   it('round-trips saved settings', () => {
+    vi.stubGlobal('crossOriginIsolated', true);
     const changed = { ...defaultSettings(), flavor: 'full' as const, volume: 0.3, muted: true, autoplayMs: 500 };
     saveSettings(changed);
     expect(loadSettings()).toEqual(changed);

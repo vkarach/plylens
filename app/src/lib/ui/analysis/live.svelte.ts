@@ -83,9 +83,16 @@ export class LiveAnalysis {
     if (generation !== this.generation) return;
     this.error = undefined;
     this.active = engine;
-    void engine.analyze(fen, { infinite: true, multiPV: this.multiPV() }, (lines, infoFen) => {
-      if (generation === this.generation && infoFen === this.fen) this.lines = lines;
-    });
+    engine
+      .analyze(fen, { infinite: true, multiPV: this.multiPV() }, (lines, infoFen) => {
+        if (generation === this.generation && infoFen === this.fen) this.lines = lines;
+      })
+      .catch((error: unknown) => {
+        if (generation !== this.generation) return;
+        this.active = undefined;
+        this.lines = [];
+        this.error = error instanceof Error ? error.message : String(error);
+      });
   }
 }
 
