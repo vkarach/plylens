@@ -4,6 +4,7 @@ import {
   findNode,
   gameFromFen,
   IllegalMoveError,
+  mainline,
   mainlinePath,
   nodeAt,
   positionFromFen,
@@ -13,33 +14,61 @@ import {
   type GameNode,
   type Path,
 } from '../game/tree';
-import type { Review, ReviewedMove } from '../review/runner';
+import { SvelteMap } from 'svelte/reactivity';
+import { isComplete, type Review, type ReviewedMove } from '../review/runner';
 import { playSound, soundFor } from '../sound/sound';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 export type Tab = 'review' | 'analysis';
 
-export type ReviewRun = (game: Game, onProgress: (done: number, total: number) => void, signal: AbortSignal) => Promise<Review>;
+export type ReviewRun = (game: Game, onProgress: (done: number, total: number, partial?: Review) => void, signal: AbortSignal) => Promise<Review>;
+
+export type ReviewStatus = 'none' | 'running' | 'partial' | 'stale' | 'complete';
 
 const startsWith = (path: Path, base: Path) => path.length >= base.length && base.every((id, i) => path[i] === id);
 const isAhead = (path: Path, base: Path) => path.length > base.length && startsWith(path, base);
+
+function reviewedPlies(game: Game, review: Review | undefined): number {
+  const ids = new Set(review?.moves.map((m) => m.nodeId));
+  let plies = 0;
+  for (const node of mainline(game)) {
+    if (!ids.has(node.id)) break;
+    plies++;
+  }
+  return plies;
+}
 
 export class Session {
   game: Game = $state(gameFromFen(START));
   path: Path = $state([]);
   orientation: Color = $state('white');
   tab: Tab = $state('review');
-  review: Review | undefined = $state();
+  review: Review | undefined = $state.raw();
   reviewProgress: number | undefined = $state();
   reviewError: string | undefined = $state();
   autoplaying = $state(false);
 
   node: GameNode = $derived(nodeAt(this.game, this.path));
   private reviewIndex = $derived(new Map(this.review?.moves.map((m) => [m.nodeId, m])));
+  private explored = new SvelteMap<string, ReviewedMove>();
+  reviewStatus: ReviewStatus = $derived.by(() => {
+    if (this.reviewProgress !== undefined) return 'running';
+    if (!this.review) return 'none';
+    if (!isComplete(this.review)) return 'partial';
+    return mainline(this.game).map((n) => n.id).join() === this.review.mainline.join() ? 'complete' : 'stale';
+  });
   private timer: ReturnType<typeof setInterval> | undefined;
   private autoplayTarget: Path | undefined;
+  // the deepest path visited on the current branch, so stepping back then forward retraces it
+  private trail: Path = [];
   lineOrigin: Path | undefined = $state();
+  checkpoint: Path | undefined = $derived.by(() => {
+    if (this.lineOrigin) return this.lineOrigin;
+    const main = mainlinePath(this.game);
+    const shared = this.path.findIndex((id, i) => id !== main[i]);
+    return shared === -1 ? undefined : this.path.slice(0, shared);
+  });
   private shown: { base: Path; end: Path; root?: Path } | undefined;
   private reviewAbort: AbortController | undefined;
 
@@ -50,13 +79,19 @@ export class Session {
     this.lineOrigin = undefined;
     this.game = game;
     this.review = undefined;
+    this.explored.clear();
     this.reviewError = undefined;
     this.path = opts.ply ? mainlinePath(game, opts.ply) : [];
+    this.trail = this.path;
     this.orientation = opts.orientation ?? 'white';
   }
 
   reviewed(nodeId: string): ReviewedMove | undefined {
-    return this.reviewIndex.get(nodeId);
+    return this.reviewIndex.get(nodeId) ?? this.explored.get(nodeId);
+  }
+
+  addExplored(move: ReviewedMove): void {
+    this.explored.set(move.nodeId, move);
   }
 
   async startReview(run: ReviewRun): Promise<void> {
@@ -66,8 +101,10 @@ export class Session {
     this.reviewError = undefined;
     this.reviewProgress = 0;
     try {
-      const review = await run(this.game, (done, total) => {
-        if (!abort.signal.aborted) this.reviewProgress = total ? done / total : 0;
+      const review = await run(this.game, (done, total, partial) => {
+        if (abort.signal.aborted) return;
+        this.reviewProgress = total ? done / total : 0;
+        if (partial && reviewedPlies(this.game, partial) >= reviewedPlies(this.game, this.review)) this.review = partial;
       }, abort.signal);
       if (abort.signal.aborted) return;
       this.review = review;
@@ -88,11 +125,12 @@ export class Session {
     this.reviewProgress = undefined;
   }
 
-  showLine(origin: Path, pv: string[], intervalMs: number): void {
-    const base = origin.slice(0, -1);
+  showLine(origin: Path, pv: string[], intervalMs: number, { after = false, ply }: { after?: boolean; ply?: number } = {}): void {
+    const base = after ? origin : origin.slice(0, -1);
     this.goTo(base);
     let end = base;
     let root: Path | undefined;
+    const steps: Path[] = [];
     for (const uci of pv) {
       const parent = nodeAt(this.game, end);
       const known = parent.children.length;
@@ -103,11 +141,13 @@ export class Session {
         throw error;
       }
       if (!root && parent.children.length > known) root = end;
+      steps.push(end);
     }
-    if (end.length === base.length) return;
+    if (!steps.length) return;
     this.shown = { base, end, root };
     this.lineOrigin = origin;
-    this.startAutoplay(intervalMs, end);
+    if (ply === undefined) return this.startAutoplay(intervalMs, end);
+    this.moveTo(steps[Math.min(ply, steps.length - 1)]);
   }
 
   goTo(path: Path): void {
@@ -124,13 +164,17 @@ export class Session {
     this.goTo(this.path.slice(0, -1));
   }
 
+  backToGame(): void {
+    if (this.checkpoint) this.goTo(this.checkpoint);
+  }
+
   first(): void {
     this.goTo([]);
   }
 
   last(): void {
     const path = [...this.path];
-    for (let node = this.node; node.children.length; node = node.children[0]) path.push(node.children[0].id);
+    for (let child = this.forward(path); child; child = this.forward(path)) path.push(child.id);
     this.goTo(path);
   }
 
@@ -198,9 +242,15 @@ export class Session {
 
   private nextChild(): GameNode | undefined {
     const target = this.autoplayTarget;
-    if (!target) return this.node.children[0];
+    if (!target) return this.forward(this.path);
     if (!isAhead(target, this.path)) return undefined;
     return this.node.children.find((c) => c.id === target[this.path.length]);
+  }
+
+  private forward(path: Path): GameNode | undefined {
+    const children = nodeAt(this.game, path).children;
+    const retraced = isAhead(this.trail, path) ? children.find((c) => c.id === this.trail[path.length]) : undefined;
+    return retraced ?? children[0];
   }
 
   private step(): boolean {
@@ -219,6 +269,7 @@ export class Session {
   private moveTo(path: Path): void {
     const moved = path.length !== this.path.length || !startsWith(path, this.path);
     this.path = path;
+    if (!startsWith(this.trail, path)) this.trail = path;
     const shown = this.shown;
     const onLine = shown && isAhead(path, shown.base) && (startsWith(shown.end, path) || (!!shown.root && startsWith(path, shown.root)));
     if (shown && !onLine) {

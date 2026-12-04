@@ -62,4 +62,10 @@ describe('gameAccuracy', () => {
     expect(gameAccuracy(blackFirstBlunder, 'black', 'black')).toBeLessThan(90);
     expect(gameAccuracy(blackFirstBlunder, 'white', 'black')).toBeCloseTo(100, 5);
   });
+
+  it('has no accuracy for a side that has not moved', () => {
+    expect(gameAccuracy([53, 48], 'black')).toBeUndefined();
+    expect(gameAccuracy([53], 'white')).toBeUndefined();
+    expect(gameAccuracy([53, 48], 'white')).toBeGreaterThan(0);
+  });
 });

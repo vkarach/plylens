@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import lichess from '../game/fixtures/lichess.pgn?raw';
 import { parsePgn } from '../game/pgn';
-import { mainlinePath, nodeAt, type Game } from '../game/tree';
-import type { Review } from '../review/runner';
+import { mainline, mainlinePath, nodeAt, type Game } from '../game/tree';
+import type { Review, ReviewedMove } from '../review/runner';
 import { playSound } from '../sound/sound';
 import { Session } from './session.svelte';
 
@@ -46,7 +46,7 @@ describe('load', () => {
   });
 
   it('clears the review of the previous game', () => {
-    session.review = { moves: [], accuracy: { white: 0, black: 0 }, counts: {} as never, keyMoments: [] };
+    session.review = { mainline: [], moves: [], accuracy: { white: 0, black: 0 }, counts: {} as never, keyMoments: [] };
     session.load(parsePgn(lichess)[0]);
     expect(session.review).toBeUndefined();
   });
@@ -79,6 +79,37 @@ describe('navigation', () => {
     expect(sanAt(session)).toBe('exd4');
     session.first();
     expect(session.path).toEqual([]);
+  });
+
+  it('next after stepping back retraces the line just left, then follows its mainline', () => {
+    session.load(session.game, { ply: 6 });
+    const c3 = session.node.children.find((c) => c.san === 'c3')!;
+    session.goTo([...session.path, c3.id]);
+    session.next();
+    session.prev();
+    session.prev();
+    session.prev();
+    session.next();
+    session.next();
+    expect(sanAt(session)).toBe('c3');
+    session.next();
+    session.next();
+    expect(sanAt(session)).toBe('d4');
+    session.goTo(mainlinePath(session.game, 8));
+    session.prev();
+    session.prev();
+    session.next();
+    session.next();
+    expect(session.path).toEqual(mainlinePath(session.game, 8));
+  });
+
+  it('last after stepping back goes to the end of the line just left', () => {
+    session.load(session.game, { ply: 6 });
+    const c3 = session.node.children.find((c) => c.san === 'c3')!;
+    session.goTo([...session.path, c3.id]);
+    session.prev();
+    session.last();
+    expect(sanAt(session)).toBe('exd4');
   });
 
   it('stays put at the ends', () => {
@@ -172,7 +203,24 @@ describe('autoplay', () => {
 });
 
 describe('review run', () => {
-  const REVIEW: Review = { moves: [], accuracy: { white: 90, black: 80 }, counts: {} as never, keyMoments: [] };
+  const moveFor = (nodeId: string): ReviewedMove => ({
+    nodeId,
+    classification: 'best',
+    accuracy: 100,
+    winBefore: 50,
+    winAfter: 50,
+    bestUci: 'e2e4',
+    bestPv: ['e2e4'],
+    replyPv: [],
+    scoreBefore: { cp: 0 },
+    scoreAfter: { cp: 0 },
+  });
+  const reviewOf = (game: Game, reviewed: number): Review => {
+    const ids = mainline(game).map((n) => n.id);
+    return { mainline: ids, moves: ids.slice(0, reviewed).map(moveFor), accuracy: { white: 90, black: 80 }, counts: {} as never, keyMoments: [] };
+  };
+  let REVIEW: Review;
+  beforeEach(() => (REVIEW = reviewOf(session.game, mainline(session.game).length)));
 
   function deferred() {
     let resolve!: (r: Review) => void;
@@ -199,20 +247,53 @@ describe('review run', () => {
     expect(playSound).toHaveBeenCalledWith('badge');
   });
 
-  it('cancel aborts the run and leaves no review', async () => {
+  it('shows partial results while running and keeps them on cancel', async () => {
     const d = deferred();
     let signal!: AbortSignal;
-    const done = session.startReview((_, __, s) => {
+    let report!: (done: number, total: number, partial?: Review) => void;
+    const done = session.startReview((_, onProgress, s) => {
       signal = s;
+      report = onProgress;
       return d.promise;
     });
+    expect(session.reviewStatus).toBe('running');
+    const partial = reviewOf(session.game, 3);
+    report(4, 20, partial);
+    expect(session.review).toEqual(partial);
+    expect(session.reviewed(partial.moves[2].nodeId)).toEqual(partial.moves[2]);
     session.cancelReview();
     expect(signal.aborted).toBe(true);
     expect(session.reviewProgress).toBeUndefined();
     d.reject(new DOMException('Review aborted', 'AbortError'));
     await done;
-    expect(session.review).toBeUndefined();
+    expect(session.review).toEqual(partial);
+    expect(session.reviewStatus).toBe('partial');
     expect(session.reviewError).toBeUndefined();
+    expect(playSound).not.toHaveBeenCalledWith('badge');
+  });
+
+  it('a re-run keeps the shown review until its partial results cover as much of the game', async () => {
+    session.review = REVIEW;
+    let report!: (done: number, total: number, partial?: Review) => void;
+    void session.startReview((_, onProgress) => {
+      report = onProgress;
+      return new Promise(() => {});
+    });
+    report(2, 20, reviewOf(session.game, 2));
+    expect(session.review).toBe(REVIEW);
+    const caughtUp = reviewOf(session.game, REVIEW.moves.length);
+    report(19, 20, caughtUp);
+    expect(session.review).toBe(caughtUp);
+    session.cancelReview();
+  });
+
+  it('reports the review status from none to complete, and stale once the mainline changes', async () => {
+    expect(session.reviewStatus).toBe('none');
+    await session.startReview(() => Promise.resolve(REVIEW));
+    expect(session.reviewStatus).toBe('complete');
+    session.last();
+    session.play('a2a3');
+    expect(session.reviewStatus).toBe('stale');
   });
 
   it('loading another game aborts the run and ignores a late result', async () => {
@@ -243,6 +324,53 @@ describe('review run', () => {
     await session.startReview(() => Promise.reject(new Error('engine crashed')));
     expect(session.reviewError).toBe('engine crashed');
     expect(session.reviewProgress).toBeUndefined();
+  });
+
+  it('answers explored moves from their own reviews, with the game review taking precedence', async () => {
+    const [first] = mainline(session.game);
+    session.play('a2a3');
+    const explored = session.node.id;
+    session.addExplored({ ...moveFor(explored), classification: 'blunder' });
+    session.addExplored({ ...moveFor(first.id), classification: 'blunder' });
+    expect(session.reviewed(explored)?.classification).toBe('blunder');
+    await session.startReview(() => Promise.resolve(REVIEW));
+    expect(session.reviewed(first.id)?.classification).toBe('best');
+    session.load(parsePgn(lichess)[0]);
+    expect(session.reviewed(explored)).toBeUndefined();
+  });
+});
+
+describe('back to game', () => {
+  it('has no checkpoint on the mainline', () => {
+    session.goTo(mainlinePath(session.game, 4));
+    expect(session.checkpoint).toBeUndefined();
+    session.backToGame();
+    expect(session.path).toEqual(mainlinePath(session.game, 4));
+  });
+
+  it('steps back one move at a time through own moves and jumps back to where they left the game', () => {
+    const left = mainlinePath(session.game, 4);
+    session.goTo(left);
+    session.play('d2d4');
+    session.play('e5d4');
+    session.prev();
+    expect(sanAt(session)).toBe('d4');
+    expect(session.checkpoint).toEqual(left);
+    session.next();
+    session.backToGame();
+    expect(session.path).toEqual(left);
+    expect(session.node.children.map((n) => n.san)).toEqual(['Bc4', 'd4']);
+  });
+
+  it('returns to the explained move from a shown line', () => {
+    vi.useFakeTimers();
+    const origin = mainlinePath(session.game, 5);
+    const before = countNodes(session.game);
+    session.showLine(origin, ['f1b5', 'a7a6'], 100, { ply: 1 });
+    expect(session.checkpoint).toEqual(origin);
+    session.backToGame();
+    expect(session.path).toEqual(origin);
+    expect(countNodes(session.game)).toBe(before);
   });
 });
 
@@ -291,6 +419,32 @@ describe('showLine', () => {
     expect(session.lineOrigin).toEqual(origin);
     session.next();
     expect(session.lineOrigin).toBeUndefined();
+  });
+
+  it('plays a line from after the move when asked what follows', () => {
+    vi.useFakeTimers();
+    const origin = mainlinePath(session.game, 4);
+    const before = countNodes(session.game);
+    session.showLine(origin, ['f1b5', 'a7a6'], 100, { after: true });
+    expect(session.path).toEqual(origin);
+    vi.advanceTimersByTime(200);
+    expect(sanAt(session)).toBe('a6');
+    expect(session.lineOrigin).toEqual(origin);
+    session.goTo(origin.slice(0, -1));
+    expect(countNodes(session.game)).toBe(before);
+  });
+
+  it('jumps straight to one move of the line without autoplay', () => {
+    const origin = mainlinePath(session.game, 5);
+    const before = countNodes(session.game);
+    session.showLine(origin, ['f1b5', 'a7a6', 'b5a4'], 100, { ply: 1 });
+    expect(sanAt(session)).toBe('a6');
+    expect(session.autoplaying).toBe(false);
+    expect(session.lineOrigin).toEqual(origin);
+    session.next();
+    expect(sanAt(session)).toBe('Ba4');
+    session.goTo(origin);
+    expect(countNodes(session.game)).toBe(before);
   });
 
   it('stops at an illegal move in the line', () => {

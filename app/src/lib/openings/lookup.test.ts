@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addMove, gameFromFen, nodeAt, type Game, type Path } from '../game/tree';
-import { lookupOpening, openingOf } from './lookup';
+import { isBookPath, lookupOpening, openingOf } from './lookup';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -55,5 +55,17 @@ describe('openingOf', () => {
 
   it('returns undefined for a game without moves', async () => {
     expect(await openingOf(gameFromFen(START))).toBeUndefined();
+  });
+});
+
+describe('isBookPath', () => {
+  it('is true only while every move from the standard start stays in the book', async () => {
+    const ruy = play(RUY);
+    expect(await isBookPath(ruy.game, ruy.path)).toBe(true);
+    const off = play([...RUY, 'a7a6', 'b5a4', 'g8f6', 'e1f1']);
+    expect(await isBookPath(off.game, off.path)).toBe(false);
+    expect(await isBookPath(off.game, [])).toBe(false);
+    const custom = play(['e1d2'], '8/8/8/4k3/8/8/4P3/4K3 w - - 0 1');
+    expect(await isBookPath(custom.game, custom.path)).toBe(false);
   });
 });

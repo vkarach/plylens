@@ -27,9 +27,9 @@ function harmonicMean(xs: number[]): number {
   return xs.length / xs.reduce((a, x) => a + 1 / Math.max(1, x), 0);
 }
 
-export function gameAccuracy(winsWhitePov: number[], color: Color, firstMover: Color = 'white'): number {
+export function gameAccuracy(winsWhitePov: number[], color: Color, firstMover: Color = 'white'): number | undefined {
   const moves = winsWhitePov.length - 1;
-  if (moves < 1) return 100;
+  if (moves < 1) return undefined;
   const size = clamp(Math.round(moves / 10), 2, 8);
   const windowSize = Math.min(size, winsWhitePov.length);
   const windows: number[][] = Array.from({ length: Math.max(0, windowSize - 2) }, () => winsWhitePov.slice(0, windowSize));
@@ -43,7 +43,7 @@ export function gameAccuracy(winsWhitePov: number[], color: Color, firstMover: C
     accuracies.push(moveAccuracy(before, after));
     weights.push(clamp(standardDeviation(windows[Math.min(i, windows.length - 1)]), 0.5, 12));
   }
-  if (!accuracies.length) return 100;
+  if (!accuracies.length) return undefined;
   const totalWeight = weights.reduce((a, b) => a + b, 0);
   const weighted = accuracies.reduce((a, x, i) => a + x * weights[i], 0) / totalWeight;
   return (weighted + harmonicMean(accuracies)) / 2;

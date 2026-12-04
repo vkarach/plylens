@@ -13,7 +13,9 @@ export const REVIEW_MULTIPV = 2;
 
 const KEY_MOMENTS: ReadonlySet<Classification> = new Set(['mistake', 'miss', 'blunder', 'brilliant', 'great']);
 
-export type ReviewEngine = Pick<Engine, 'analyze' | 'stop'>;
+export type ReviewEngine = Pick<Engine, 'analyze'>;
+
+export type ReviewOptions = { depth: number; flavor: EngineFlavor };
 
 export interface ReviewedMove {
   nodeId: string;
@@ -21,23 +23,31 @@ export interface ReviewedMove {
   accuracy: number;
   winBefore: number;
   winAfter: number;
+  secondBestWin?: number;
   bestUci: string;
   bestPv: string[];
+  replyPv: string[];
+  scoreBefore: PositionScore;
   scoreAfter: PositionScore;
 }
 
 export interface Review {
+  mainline: string[];
   moves: ReviewedMove[];
-  accuracy: { white: number; black: number };
+  accuracy: Partial<Record<Color, number>>;
   counts: Record<Color, Record<Classification, number>>;
   keyMoments: string[];
   opening?: Opening;
 }
 
-interface Evaluated {
+export interface PositionEval {
   lines: EngineLine[];
   whiteWin: number;
   score: PositionScore;
+}
+
+export function isComplete(review: Review): boolean {
+  return review.moves.length === review.mainline.length;
 }
 
 function abortError(): DOMException {
@@ -52,24 +62,19 @@ function legalCount(pos: Chess): number {
   return count;
 }
 
-function terminal(pos: Chess): Evaluated {
+function terminal(pos: Chess): PositionEval {
   if (pos.isCheck()) return { lines: [], whiteWin: pos.turn === 'white' ? 0 : 100, score: { mated: pos.turn } };
   return { lines: [], whiteWin: 50, score: { cp: 0 } };
 }
 
-async function evaluate(
-  fen: string,
-  engine: ReviewEngine,
-  opts: { depth: number; flavor: EngineFlavor },
-  signal?: AbortSignal,
-): Promise<Evaluated> {
+export async function evaluatePosition(fen: string, engine: ReviewEngine, opts: ReviewOptions, signal?: AbortSignal): Promise<PositionEval> {
   const pos = positionFromFen(fen);
   if (!pos.hasDests()) return terminal(pos);
   const key = evalKey(fen, opts.flavor, opts.depth, REVIEW_MULTIPV);
   let lines = await getEval(key);
   if (!lines) {
     if (signal?.aborted) throw abortError();
-    lines = await engine.analyze(fen, { depth: opts.depth, multiPV: REVIEW_MULTIPV });
+    lines = await engine.analyze(fen, { depth: opts.depth, multiPV: REVIEW_MULTIPV, signal });
     if (signal?.aborted) throw abortError();
     if (!lines.length) throw new Error(`Engine returned no lines for ${fen}`);
     await putEval(key, lines);
@@ -77,52 +82,64 @@ async function evaluate(
   return { lines, whiteWin: winPercent(lines[0].score), score: lines[0].score };
 }
 
+export interface MoveInput {
+  fenBefore: string;
+  node: Pick<GameNode, 'id' | 'uci'>;
+  before: PositionEval;
+  after: PositionEval;
+  isBook: boolean;
+  prevOpponentClass?: Classification;
+}
+
+export function reviewMove({ fenBefore, node, before, after, isBook, prevOpponentClass }: MoveInput): ReviewedMove {
+  const pos = positionFromFen(fenBefore);
+  const mover = pos.turn;
+  const [best, second] = before.lines;
+  const winBefore = forMover(before.whiteWin, mover);
+  const winAfter = forMover(after.whiteWin, mover);
+  const secondBestWin = second && forMover(winPercent(second.score), mover);
+  const classification = classifyMove({
+    fenBefore,
+    uci: node.uci,
+    legalCount: legalCount(pos),
+    isBook,
+    winBefore,
+    winAfter,
+    bestUci: best.pv[0],
+    secondBestWin,
+    prevOpponentClass,
+  });
+  return {
+    nodeId: node.id,
+    classification,
+    accuracy: moveAccuracy(winBefore, winAfter),
+    winBefore,
+    winAfter,
+    ...(secondBestWin !== undefined && { secondBestWin }),
+    bestUci: best.pv[0],
+    bestPv: best.pv,
+    replyPv: after.lines[0]?.pv ?? [],
+    scoreBefore: before.score,
+    scoreAfter: after.score,
+  };
+}
+
 function emptyCounts(): Record<Classification, number> {
   return Object.fromEntries(CLASSIFICATIONS.map((c) => [c, 0])) as Record<Classification, number>;
 }
 
-function buildReview(
+function summarize(
   nodes: GameNode[],
-  evals: Evaluated[],
-  opening: (Opening & { bookPlies: number }) | undefined,
+  moves: ReviewedMove[],
+  evals: PositionEval[],
+  opening: Opening | undefined,
 ): Review {
-  const moves: ReviewedMove[] = [];
   const counts: Record<Color, Record<Classification, number>> = { white: emptyCounts(), black: emptyCounts() };
-  let previous: Classification | undefined;
-  for (let i = 1; i < nodes.length; i++) {
-    const fenBefore = nodes[i - 1].fen;
-    const pos = positionFromFen(fenBefore);
-    const mover = pos.turn;
-    const [best, second] = evals[i - 1].lines;
-    const winBefore = forMover(evals[i - 1].whiteWin, mover);
-    const winAfter = forMover(evals[i].whiteWin, mover);
-    const classification = classifyMove({
-      fenBefore,
-      uci: nodes[i].uci,
-      legalCount: legalCount(pos),
-      isBook: i <= (opening?.bookPlies ?? 0),
-      winBefore,
-      winAfter,
-      bestUci: best.pv[0],
-      secondBestWin: second && forMover(winPercent(second.score), mover),
-      prevOpponentClass: previous,
-    });
-    counts[mover][classification]++;
-    previous = classification;
-    moves.push({
-      nodeId: nodes[i].id,
-      classification,
-      accuracy: moveAccuracy(winBefore, winAfter),
-      winBefore,
-      winAfter,
-      bestUci: best.pv[0],
-      bestPv: best.pv,
-      scoreAfter: evals[i].score,
-    });
-  }
+  moves.forEach((m, i) => counts[positionFromFen(nodes[i].fen).turn][m.classification]++);
   const whiteWins = evals.map((e) => e.whiteWin);
   const firstMover = positionFromFen(nodes[0].fen).turn;
   return {
+    mainline: nodes.slice(1).map((n) => n.id),
     moves,
     accuracy: { white: gameAccuracy(whiteWins, 'white', firstMover), black: gameAccuracy(whiteWins, 'black', firstMover) },
     counts,
@@ -134,24 +151,34 @@ function buildReview(
 export async function runReview(
   game: Game,
   engine: ReviewEngine,
-  opts: { depth: number; flavor: EngineFlavor },
-  onProgress: (done: number, total: number) => void,
+  opts: ReviewOptions,
+  onProgress: (done: number, total: number, partial?: Review) => void,
   signal?: AbortSignal,
 ): Promise<Review> {
   if (signal?.aborted) throw abortError();
   const nodes = [game.root, ...mainline(game)];
-  const stopEngine = () => void engine.stop();
-  signal?.addEventListener('abort', stopEngine);
-  try {
-    const opening = await openingOf(game);
-    const evals: Evaluated[] = [];
-    onProgress(0, nodes.length);
-    for (const node of nodes) {
-      evals.push(await evaluate(node.fen, engine, opts, signal));
-      onProgress(evals.length, nodes.length);
+  const opening = await openingOf(game);
+  const evals: PositionEval[] = [];
+  const moves: ReviewedMove[] = [];
+  let review = summarize(nodes, [], evals, opening);
+  onProgress(0, nodes.length, review);
+  for (const node of nodes) {
+    evals.push(await evaluatePosition(node.fen, engine, opts, signal));
+    const i = evals.length - 1;
+    if (i > 0) {
+      moves.push(
+        reviewMove({
+          fenBefore: nodes[i - 1].fen,
+          node,
+          before: evals[i - 1],
+          after: evals[i],
+          isBook: i <= (opening?.bookPlies ?? 0),
+          prevOpponentClass: moves.at(-1)?.classification,
+        }),
+      );
+      review = summarize(nodes, [...moves], evals, opening);
     }
-    return buildReview(nodes, evals, opening);
-  } finally {
-    signal?.removeEventListener('abort', stopEngine);
+    onProgress(evals.length, nodes.length, i > 0 ? review : undefined);
   }
+  return review;
 }

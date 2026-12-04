@@ -1,4 +1,4 @@
-import { mainline, type Game } from '../game/tree';
+import { mainline, nodesOnPath, type Game, type Path } from '../game/tree';
 import { START_EPD, toEpd } from './epd';
 
 export interface Opening {
@@ -26,6 +26,12 @@ function loadBook(): Promise<Book> {
 export async function lookupOpening(fen: string): Promise<Opening | undefined> {
   const epd = toEpd(fen);
   return epd ? (await loadBook()).named.get(epd) : undefined;
+}
+
+export async function isBookPath(game: Game, path: Path): Promise<boolean> {
+  if (!path.length || toEpd(game.root.fen) !== START_EPD) return false;
+  const { book } = await loadBook();
+  return nodesOnPath(game, path).slice(1).every((node) => book.has(toEpd(node.fen) ?? ''));
 }
 
 export async function openingOf(game: Game): Promise<(Opening & { bookPlies: number }) | undefined> {

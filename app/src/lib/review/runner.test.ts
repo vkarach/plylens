@@ -6,7 +6,7 @@ import type { EngineLine, Score } from '../engine/uci';
 import { addMove, gameFromFen, mainline, type Game, type Path } from '../game/tree';
 import { closeDb } from '../storage/db';
 import { winPercent } from './math';
-import { runReview, type Review, type ReviewEngine } from './runner';
+import { evaluatePosition, isComplete, reviewMove, runReview, type Review, type ReviewEngine } from './runner';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const QUIET = ['e2e4', 'e7e5', 'h2h3', 'a7a6', 'a2a3', 'h7h6'];
@@ -45,13 +45,11 @@ class FakeEngine implements ReviewEngine {
     this.requests.push(opts);
     const lines = this.script.get(fen) ?? [line(1, { cp: 0 }, ['a1a2'])];
     if (fen !== this.hang?.fen) return Promise.resolve(lines);
-    const partial = new Promise<EngineLine[]>((resolve) => (this.release = () => resolve([{ ...lines[0], depth: 3 }])));
+    const partial = new Promise<EngineLine[]>((resolve) => {
+      opts.signal?.addEventListener('abort', () => resolve([{ ...lines[0], depth: 3 }]));
+    });
     this.hang.onHang();
     return partial;
-  }
-
-  async stop(): Promise<void> {
-    this.release?.();
   }
 }
 
@@ -97,6 +95,32 @@ describe('runReview', () => {
     const seen: [number, number][] = [];
     await runReview(game, new FakeEngine(quietScript(game)), OPTS, (done, total) => seen.push([done, total]));
     expect(seen.at(-1)).toEqual([7, 7]);
+  });
+
+  it('emits a growing partial review as positions are evaluated', async () => {
+    const game = play(QUIET);
+    const ids = mainline(game).map((n) => n.id);
+    const partials: Review[] = [];
+    const final = await runReview(game, new FakeEngine(quietScript(game)), OPTS, (_done, _total, partial) => {
+      if (partial) partials.push(partial);
+    });
+    expect(partials.map((p) => p.moves.length)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(partials[0].accuracy).toEqual({ white: undefined, black: undefined });
+    expect(partials[0].opening).toEqual(final.opening);
+    expect(partials.every((p) => p.mainline.join() === ids.join())).toBe(true);
+    expect(partials[3].moves.map((m) => m.classification)).toEqual(['book', 'book', 'best']);
+    expect(isComplete(partials[3])).toBe(false);
+    expect(partials.at(-1)).toEqual(final);
+    expect(isComplete(final)).toBe(true);
+  });
+
+  it('records the eval before the move and the engine reply after it', async () => {
+    const game = play(QUIET);
+    const review = await runReview(game, new FakeEngine(quietScript(game)), OPTS, noProgress);
+    const blackMistake = review.moves[3];
+    expect(blackMistake.scoreBefore).toEqual({ cp: 20 });
+    expect(blackMistake.replyPv).toEqual(['g1f3']);
+    expect(blackMistake.secondBestWin).toBeCloseTo(100 - winPercent({ cp: 15 }));
   });
 
   it('serves a second run from the eval cache', async () => {
@@ -151,5 +175,30 @@ describe('runReview', () => {
     expect(review.opening).toBeUndefined();
     expect(review.moves.some((m) => m.classification === 'book')).toBe(false);
     expect(review.counts.black.best + review.counts.white.best).toBe(2);
+  });
+});
+
+describe('reviewMove', () => {
+  it('reviews a single explored move from the cached evals of its two positions', async () => {
+    const game = play(['e2e4', 'e7e5']);
+    const [e4, e5] = mainline(game);
+    const script = new Map([
+      [e4.fen, [line(1, { cp: 30 }, ['c7c5', 'g1f3']), line(2, { cp: 40 }, ['e7e5'])]],
+      [e5.fen, [line(1, { cp: 400 }, ['g1f3', 'b8c6'])]],
+    ]);
+    const engine = new FakeEngine(script);
+    const before = await evaluatePosition(e4.fen, engine, OPTS);
+    const after = await evaluatePosition(e5.fen, engine, OPTS);
+    const move = reviewMove({ fenBefore: e4.fen, node: e5, before, after, isBook: false, prevOpponentClass: 'best' });
+    expect(move.nodeId).toBe(e5.id);
+    expect(move.classification).toBe('blunder');
+    expect(move.bestUci).toBe('c7c5');
+    expect(move.winBefore).toBeCloseTo(100 - winPercent({ cp: 30 }));
+    expect(move.scoreAfter).toEqual({ cp: 400 });
+    expect(move.replyPv).toEqual(['g1f3', 'b8c6']);
+
+    const cached = new FakeEngine(script);
+    await evaluatePosition(e5.fen, cached, OPTS);
+    expect(cached.calls).toHaveLength(0);
   });
 });
