@@ -55,3 +55,19 @@ describe('relay bridge', () => {
     expect(bridge?.matches).toEqual(['http://localhost/*', 'https://plylens.vkarach.com/*']);
   });
 });
+
+describe('self-hosted firefox updates', () => {
+  type Gecko = { id: string; update_url?: string; data_collection_permissions?: { required: string[] } };
+  const gecko = (m: Record<string, unknown>) => (m.browser_specific_settings as { gecko: Gecko }).gecko;
+
+  it('takes the version from the argument', () => {
+    expect(buildManifest('firefox', '1.2.3').version).toBe('1.2.3');
+    expect(buildManifest('chrome', '1.2.3').version).toBe('1.2.3');
+  });
+
+  it('points firefox at the update manifest on the app origin and declares no data collection', () => {
+    const g = gecko(buildManifest('firefox', '1.2.3'));
+    expect(g.update_url).toBe('https://plylens.vkarach.com/extension/updates.json');
+    expect(g.data_collection_permissions).toEqual({ required: ['none'] });
+  });
+});

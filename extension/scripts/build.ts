@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import { buildManifest, type Target } from '../src/manifest.ts';
 
+const version = process.env.EXT_VERSION ?? '0.1.0';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TARGETS: Target[] = ['firefox', 'chrome'];
 const ENTRIES = ['background', 'content/main', 'content/bridgeMain', 'options/optionsMain'];
@@ -27,5 +28,5 @@ for (const target of TARGETS) {
   await mkdir(resolve(root, 'dist', target), { recursive: true });
   for (const entry of ENTRIES) await bundle(target, entry);
   for (const file of STATIC) await copyFile(resolve(root, 'src', file), resolve(root, 'dist', target, basename(file)));
-  await writeFile(resolve(root, 'dist', target, 'manifest.json'), `${JSON.stringify(buildManifest(target), null, 2)}\n`);
+  await writeFile(resolve(root, 'dist', target, 'manifest.json'), `${JSON.stringify(buildManifest(target, version), null, 2)}\n`);
 }
