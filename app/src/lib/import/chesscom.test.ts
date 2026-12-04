@@ -65,3 +65,34 @@ describe('fetchChesscomGames', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 });
+
+describe('chess.com extension relay', () => {
+  let stop = () => {};
+  afterEach(() => stop());
+
+  function installRelay(answer: (url: string) => unknown) {
+    const onMessage = (event: MessageEvent) => {
+      const req = event.data as { type?: string; id?: string; url?: string };
+      if (req?.type !== 'plylens-relay') return;
+      const data = { type: 'plylens-relay-result', id: req.id, ok: true, status: 200, body: JSON.stringify(answer(req.url!)) };
+      window.dispatchEvent(new MessageEvent('message', { data, source: window, origin: window.location.origin }));
+    };
+    window.addEventListener('message', onMessage);
+    stop = () => window.removeEventListener('message', onMessage);
+  }
+
+  it('retries through the relay when the direct fetch fails with a TypeError', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('blocked by CORS'))));
+    installRelay((url) => (url.endsWith('/archives') ? archives : month));
+    const games = await fetchChesscomGames('erik');
+    expect(games.length).toBeGreaterThan(0);
+  });
+
+  it('does not use the relay when the direct fetch works', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.endsWith('/archives') ? json(archives) : json(month))));
+    const answer = vi.fn();
+    installRelay(answer);
+    await fetchChesscomGames('erik');
+    expect(answer).not.toHaveBeenCalled();
+  });
+});

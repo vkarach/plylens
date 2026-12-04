@@ -1,3 +1,5 @@
+import { isRelayableUrl, relayFetch } from '@ca/shared';
+
 export type ImportErrorKind = 'invalid' | 'not-found' | 'network' | 'empty';
 
 export class ImportError extends Error {
@@ -19,10 +21,23 @@ export function checkUsername(user: string, site: string): string {
   return name;
 }
 
+async function fetchOrRelay(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    if (!(error instanceof TypeError) || !isRelayableUrl(url)) throw error;
+    try {
+      return await relayFetch(url, { signal: init.signal ?? undefined });
+    } catch {
+      throw error;
+    }
+  }
+}
+
 export async function request(url: string, init: RequestInit, site: string, user: string): Promise<Response> {
   let response: Response;
   try {
-    response = await fetch(url, init);
+    response = await fetchOrRelay(url, init);
   } catch (error) {
     if (error instanceof TypeError) {
       throw new ImportError('network', `Could not reach ${site}. Check the connection, or paste the game's PGN instead.`);
