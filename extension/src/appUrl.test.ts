@@ -50,7 +50,7 @@ describe('stored app url', () => {
 
   it('falls back to the default', async () => {
     stubStorage();
-    await expect(getAppUrl()).resolves.toBe(DEFAULT_APP_URL);
+    await expect(getAppUrl()).resolves.toBe('https://plylens.vkarach.com/');
   });
 
   it('stores the normalized value', async () => {

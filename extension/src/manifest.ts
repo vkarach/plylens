@@ -1,6 +1,6 @@
 export type Target = 'firefox' | 'chrome';
 
-const APP_ORIGINS = ['http://localhost/*', 'https://plylens.com/*', 'https://plylens.app/*'];
+const APP_ORIGINS = ['http://localhost/*', 'https://plylens.vkarach.com/*'];
 const HOSTS = ['https://*.chess.com/*', 'https://lichess.org/*'];
 
 export function buildManifest(target: Target): Record<string, unknown> {

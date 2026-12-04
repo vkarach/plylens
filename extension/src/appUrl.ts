@@ -1,7 +1,7 @@
 import { encodeDeepLink } from '@ca/shared';
 import type { GameRef } from './gameUrl';
 
-export const DEFAULT_APP_URL = 'http://localhost:5273/';
+export const DEFAULT_APP_URL = 'https://plylens.vkarach.com/';
 
 const KEY = 'appUrl';
 
