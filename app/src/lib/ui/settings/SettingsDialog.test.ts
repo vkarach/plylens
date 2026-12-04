@@ -56,4 +56,17 @@ describe('SettingsDialog', () => {
     await fireEvent.click(getByRole('checkbox', { name: 'Mute sounds' }));
     expect(settings.muted).toBe(true);
   });
+
+  it('links the signed extension on firefox', () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; rv:140.0) Gecko/20100101 Firefox/140.0' });
+    const { getByRole } = setup();
+    expect(getByRole('link', { name: 'Add to Firefox' }).getAttribute('href')).toBe('/extension/plylens-latest.xpi');
+  });
+
+  it('shows no install link elsewhere', () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 Chrome/140.0.0.0 Safari/537.36' });
+    const { queryByRole, getByText } = setup();
+    expect(queryByRole('link', { name: 'Add to Firefox' })).toBeNull();
+    expect(getByText('Available for Firefox for now.')).toBeTruthy();
+  });
 });

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { isThreaded, type EngineFlavor } from '../../engine/flavor';
+  import { installFor } from '../../extension/install';
   import { settings, type Settings } from '../../state/settings.svelte';
   import { DIALOG } from '../dialogs';
   import Modal from '../Modal.svelte';
@@ -34,6 +35,8 @@
   ];
 
   const isolated = !!globalThis.crossOriginIsolated;
+
+  const install = installFor(globalThis.navigator?.userAgent ?? '');
 
   let modal: Modal;
 
@@ -105,6 +108,17 @@
   <fieldset>
     <legend>Board</legend>
     {@render ranges(BOARD_RANGES)}
+  </fieldset>
+
+  <fieldset>
+    <legend>Browser extension</legend>
+    <p class="hint">Adds an "Analyze in Plylens" button to chess.com and lichess games.</p>
+    {#if install.kind === 'firefox'}
+      <a class="install" href={install.href}>Add to Firefox</a>
+      <p class="hint">Installs in one click and updates itself.</p>
+    {:else}
+      <p class="hint">Available for Firefox for now.</p>
+    {/if}
   </fieldset>
 </Modal>
 
@@ -192,6 +206,25 @@
   input[type='range'] {
     inline-size: 100%;
     min-block-size: 1.5rem;
+  }
+
+  .install {
+    align-self: start;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    background: var(--accent-deep);
+    color: var(--text);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .install:hover {
+    background: var(--selected);
+  }
+
+  .install:focus-visible {
+    outline: 2px solid var(--accent-light);
+    outline-offset: 2px;
   }
 
   .toggle {

@@ -9,9 +9,9 @@ export function selectPrecache(files: string[]): string[] {
 export function routeFor(request: { url: string; mode: string; method: string }, origin: string): Route {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== origin) return 'network';
-  if (request.mode === 'navigate') return 'shell';
   const path = url.pathname.slice(1);
-  if (path === 'sw.js') return 'network';
+  if (path === 'sw.js' || path.startsWith('extension/')) return 'network';
+  if (request.mode === 'navigate') return 'shell';
   return HEAVY_ENGINE.test(path) ? 'runtime' : 'precache';
 }
 

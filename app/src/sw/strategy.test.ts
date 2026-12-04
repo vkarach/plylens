@@ -44,6 +44,11 @@ describe('routeFor', () => {
     expect(routeFor(get('anything/deep', 'navigate'), ORIGIN)).toBe('shell');
   });
 
+  it('lets the extension downloads, even as navigations, reach the network', () => {
+    expect(routeFor(get('extension/plylens-latest.xpi', 'navigate'), ORIGIN)).toBe('network');
+    expect(routeFor(get('extension/updates.json'), ORIGIN)).toBe('network');
+  });
+
   it('serves same-origin assets from the precache', () => {
     expect(routeFor(get('assets/index-abc.js'), ORIGIN)).toBe('precache');
     expect(routeFor(get('engine/stockfish-19-lite-single.wasm'), ORIGIN)).toBe('precache');
