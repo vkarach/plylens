@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { sharedEngine } from '../../engine/provider';
+  import { enginePool } from '../../engine/provider';
   import { runReview } from '../../review/runner';
   import { session, type ReviewStatus } from '../../state/session.svelte';
   import { settings } from '../../state/settings.svelte';
@@ -22,13 +22,13 @@
   function start() {
     const { flavor, reviewDepth: depth } = settings;
     void session.startReview(async (game, onProgress, signal) =>
-      runReview(game, await sharedEngine(flavor), { depth, flavor }, onProgress, signal),
+      runReview(game, await enginePool(flavor), { depth, flavor }, onProgress, signal),
     );
   }
 </script>
 
 <div class="review">
-  <AccuracySummary game={session.game} review={session.review} />
+  <AccuracySummary game={session.game} review={session.review} orientation={session.orientation} />
 
   {#if session.review || session.reviewStatus === 'running'}<EvalGraph review={session.review} />{/if}
 

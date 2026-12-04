@@ -5,9 +5,11 @@
   import type { Review } from '../../review/runner';
   import ClassIcon from './ClassIcon.svelte';
 
-  let { game, review }: { game: Game; review?: Review } = $props();
+  let { game, review, orientation = 'white' }: { game: Game; review?: Review; orientation?: Color } = $props();
 
-  const SIDES: Color[] = ['white', 'black'];
+  const sides = $derived<Color[]>(orientation === 'black' ? ['black', 'white'] : ['white', 'black']);
+  const elos = $derived((['white', 'black'] as Color[]).map((side) => Number(known(header(side, 'Elo')))).filter((n) => n > 0));
+  const avgElo = $derived(elos.length === 2 ? Math.round((elos[0] + elos[1]) / 2) : undefined);
   const header = (side: Color, key: string) => game.headers[`${side === 'white' ? 'White' : 'Black'}${key}`];
   const known = (v: string | undefined) => (v && v !== '?' && v !== '-' ? v : undefined);
   const result = $derived(known(game.headers.Result) && game.headers.Result !== '*' ? game.headers.Result : undefined);
@@ -15,8 +17,8 @@
 
 <div class="summary">
   <div class="players">
-    {#each SIDES as side (side)}
-      <div class="player {side}">
+    {#each sides as side, index (side)}
+      <div class="player {side}" class:right={index === 1}>
         <span class="name">{known(header(side, '')) ?? (side === 'white' ? 'White' : 'Black')}</span>
         {#if known(header(side, 'Elo'))}<span class="elo">{header(side, 'Elo')}</span>{/if}
         {#if review}
@@ -28,9 +30,11 @@
           {/if}
         {/if}
       </div>
-      {#if side === 'white'}<span class="result">{result ?? 'vs'}</span>{/if}
+      {#if index === 0}<span class="result">{result ?? 'vs'}</span>{/if}
     {/each}
   </div>
+
+  {#if avgElo}<p class="avg">Avg rating {avgElo}</p>{/if}
 
   {#if review?.opening}
     <p class="opening"><span class="eco">{review.opening.eco}</span> {review.opening.name}</p>
@@ -80,7 +84,7 @@
     min-inline-size: 0;
   }
 
-  .player.black {
+  .player.right {
     justify-items: end;
     text-align: end;
   }
@@ -121,6 +125,12 @@
     align-self: center;
     color: var(--text-sub);
     font-weight: 600;
+  }
+
+  .avg {
+    margin: 0;
+    color: var(--text-sub);
+    font-size: 0.9em;
   }
 
   .opening {

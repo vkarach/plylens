@@ -8,6 +8,7 @@
 
   let { review }: { review?: Review } = $props();
 
+  const flipped = $derived(session.orientation === 'black');
   const series = $derived(review ? whiteWinSeries(session.game, review) : []);
   const length = $derived(mainline(session.game).length);
   const plies = $derived(Math.max(length, 1));
@@ -27,13 +28,13 @@
 </script>
 
 <div class="graph">
-  <svg viewBox="0 0 {plies} 100" preserveAspectRatio="none" aria-hidden="true">
+  <svg class:flipped viewBox="0 0 {plies} 100" preserveAspectRatio="none" aria-hidden="true">
     <rect class="black" width={plies} height="100" />
     <path class="white" d={area} />
     <line class="mid" x1="0" x2={plies} y1="50" y2="50" />
   </svg>
   {#each moments as m (m.id)}
-    <span class="moment" style:--x={m.ply / plies} style:--y="{100 - m.win}%" style:--c={m.color}></span>
+    <span class="moment" style:--x={m.ply / plies} style:--y="{flipped ? m.win : 100 - m.win}%" style:--c={m.color}></span>
   {/each}
   <input
     type="range"
@@ -55,6 +56,10 @@
     border-radius: 6px;
     overflow: clip;
     background: var(--eval-black);
+  }
+
+  svg.flipped {
+    transform: scaleY(-1);
   }
 
   svg {
