@@ -14,6 +14,8 @@ import {
   type GameNode,
   type Path,
 } from '../game/tree';
+import { sideOf } from '../game/side';
+import { settings } from './settings.svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { isComplete, type Review, type ReviewedMove } from '../review/runner';
 import { playSound, soundFor } from '../sound/sound';
@@ -83,7 +85,7 @@ export class Session {
     this.reviewError = undefined;
     this.path = opts.ply ? mainlinePath(game, opts.ply) : [];
     this.trail = this.path;
-    this.orientation = opts.orientation ?? 'white';
+    this.orientation = opts.orientation ?? sideOf(game.headers, [settings.chesscomUser, settings.lichessUser]) ?? 'white';
   }
 
   reviewed(nodeId: string): ReviewedMove | undefined {

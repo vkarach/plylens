@@ -5,6 +5,7 @@ import { mainline, mainlinePath, nodeAt, type Game } from '../game/tree';
 import type { Review, ReviewedMove } from '../review/runner';
 import { playSound } from '../sound/sound';
 import { Session } from './session.svelte';
+import { settings } from './settings.svelte';
 
 vi.mock('../sound/sound', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../sound/sound')>()),
@@ -43,6 +44,15 @@ describe('load', () => {
     expect(session.path).toEqual(mainlinePath(session.game, 5));
     expect(sanAt(session)).toBe('Bc4');
     expect(session.orientation).toBe('black');
+  });
+
+  it('opens from the side of a saved username when no side is given', () => {
+    settings.lichessUser = 'Beta';
+    session.load(parsePgn(lichess)[0]);
+    expect(session.orientation).toBe('black');
+    session.load(parsePgn(lichess)[0], { orientation: 'white' });
+    expect(session.orientation).toBe('white');
+    settings.lichessUser = '';
   });
 
   it('clears the review of the previous game', () => {
@@ -580,5 +590,29 @@ describe('editing the tree', () => {
     const path = mainlinePath(session.game, 2);
     session.setComment(path, '  Solid reply. ');
     expect(nodeAt(session.game, path).comment).toBe('Solid reply.');
+  });
+});
+
+describe('prev after own moves', () => {
+  it('steps back one move inside a self-made variation', () => {
+    session.load(session.game, { ply: 4 });
+    const fork = [...session.path];
+    session.play('a2a3');
+    session.play('a7a6');
+    session.play('b2b3');
+    session.prev();
+    expect(session.path.length).toBe(fork.length + 2);
+    session.prev();
+    expect(session.path.length).toBe(fork.length + 1);
+  });
+
+  it('steps back one move inside a shown engine line and still allows ctrl+back', () => {
+    session.load(session.game, { ply: 4 });
+    const origin = [...session.path];
+    session.showLine(origin, ['a7a6', 'a2a3', 'a6a5'], 1000, { ply: 2 });
+    session.prev();
+    expect(session.path.length).toBe(origin.length + 1);
+    session.backToGame();
+    expect(session.path).toEqual(origin);
   });
 });
