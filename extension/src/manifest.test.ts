@@ -32,3 +32,10 @@ describe('buildManifest', () => {
     expect(m.browser_specific_settings?.gecko.id).toBeTruthy();
   });
 });
+
+describe('options page', () => {
+  it.each(['firefox', 'chrome'] as const)('is registered for %s', (target) => {
+    const m = buildManifest(target) as unknown as { options_ui: { page: string; open_in_tab: boolean } };
+    expect(m.options_ui).toEqual({ page: 'options.html', open_in_tab: true });
+  });
+});

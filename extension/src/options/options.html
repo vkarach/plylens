@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Plylens options</title>
+    <style>
+      :root {
+        --bg: #3b1e21;
+        --bg-deep: #301212;
+        --accent-deep: #ad324a;
+        --accent-light: #dc8e9c;
+        --text: #f5f5f5;
+      }
+
+      body {
+        margin: 0;
+        padding: 1.5rem;
+        background: var(--bg-deep);
+        color: var(--text);
+        font: 1rem/1.5 system-ui, sans-serif;
+      }
+
+      form {
+        display: grid;
+        gap: 0.5rem;
+        max-inline-size: 32rem;
+      }
+
+      h1 {
+        margin: 0 0 0.5rem;
+        font-size: 1.25rem;
+      }
+
+      input,
+      button {
+        min-block-size: 2.75rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: 6px;
+        font: inherit;
+      }
+
+      input {
+        border: 1px solid var(--accent-light);
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      input[aria-invalid='true'] {
+        border-width: 2px;
+      }
+
+      input:focus-visible,
+      button:focus-visible {
+        outline: 3px solid var(--accent-light);
+        outline-offset: 2px;
+      }
+
+      button {
+        justify-self: start;
+        border: 0;
+        background: var(--accent-deep);
+        color: var(--text);
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      #status {
+        min-block-size: 1.5rem;
+        margin: 0.5rem 0 0;
+        color: var(--accent-light);
+      }
+
+      @media (forced-colors: active) {
+        input,
+        button {
+          border: 1px solid ButtonText;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <form id="form">
+      <h1>Plylens</h1>
+      <label for="app-url">Analyzer address</label>
+      <input
+        id="app-url"
+        name="appUrl"
+        type="url"
+        required
+        autocomplete="url"
+        autocorrect="off"
+        autocapitalize="none"
+        spellcheck="false"
+        enterkeyhint="done"
+        aria-describedby="hint status"
+      />
+      <span id="hint">Where Plylens runs, for example http://localhost:5273/</span>
+      <button type="submit">Save changes</button>
+    </form>
+    <p id="status" role="status"></p>
+    <script src="optionsMain.js"></script>
+  </body>
+</html>

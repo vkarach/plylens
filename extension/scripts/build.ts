@@ -1,12 +1,13 @@
-import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { copyFile, mkdir, writeFile } from 'node:fs/promises';
+import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import { buildManifest, type Target } from '../src/manifest.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TARGETS: Target[] = ['firefox', 'chrome'];
-const ENTRIES = ['background'];
+const ENTRIES = ['background', 'options/optionsMain'];
+const STATIC = ['options/options.html'];
 
 async function bundle(target: Target, entry: string) {
   await build({
@@ -17,7 +18,7 @@ async function bundle(target: Target, entry: string) {
       outDir: resolve(root, 'dist', target),
       emptyOutDir: false,
       minify: false,
-      lib: { entry: resolve(root, 'src', `${entry}.ts`), formats: ['iife'], name: `plylens_${entry}`, fileName: () => `${entry}.js` },
+      lib: { entry: resolve(root, 'src', `${entry}.ts`), formats: ['iife'], name: `plylens_${basename(entry)}`, fileName: () => `${basename(entry)}.js` },
     },
   });
 }
@@ -25,5 +26,6 @@ async function bundle(target: Target, entry: string) {
 for (const target of TARGETS) {
   await mkdir(resolve(root, 'dist', target), { recursive: true });
   for (const entry of ENTRIES) await bundle(target, entry);
+  for (const file of STATIC) await copyFile(resolve(root, 'src', file), resolve(root, 'dist', target, basename(file)));
   await writeFile(resolve(root, 'dist', target, 'manifest.json'), `${JSON.stringify(buildManifest(target), null, 2)}\n`);
 }
