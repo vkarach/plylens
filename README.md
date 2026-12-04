@@ -22,11 +22,24 @@ npm run build:ext
 
 - Firefox: `about:debugging` > This Firefox > Load Temporary Add-on > `extension/dist/firefox/manifest.json`.
 - Chrome: `chrome://extensions` > Developer mode > Load unpacked > `extension/dist/chrome`.
-- The app address defaults to `http://localhost:5273/`; change it on the extension options page.
+- The app address defaults to `https://plylens.vkarach.com/`; for local development set `http://localhost:5273/` on the extension options page.
 - Check: run `npm run dev`, open a finished lichess or chess.com game and click "Analyze in Plylens"; the app opens with the game.
 - An unfinished game shows a message under the button and opens no tab; non-game pages have no button.
 - Relay check: with the extension loaded, import games by chess.com username in the app.
-- The chess.com relay works only on the candidate app origins in the manifest (`localhost`, `plylens.com`, `plylens.app`).
+- The chess.com relay works only on the candidate app origins in the manifest (`localhost`, `plylens.vkarach.com`).
+
+## Deploy
+
+Static site at `https://plylens.vkarach.com/`, served by nginx on the deploy server behind Cloudflare. Pushing to `main` runs `.github/workflows/deploy.yml`: test, check, build, upload to `~/projects/plylens/releases/<sha>`, atomic switch of `current`, keep 5 releases.
+
+One-time setup:
+
+1. Create the GitHub repo `vkarach/plylens`, add it as `origin` and push.
+2. Add the secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (same values as the other projects).
+3. On the server run `deploy/bootstrap.sh`, copy `deploy/plylens.vkarach.com.conf` to `/etc/nginx/conf.d/`, then `sudo nginx -t && sudo systemctl reload nginx`.
+4. In Cloudflare add a proxied A record `plylens` pointing to the server IP.
+
+Local production check: `npm run build -w app && npm run preview -w app` serves `http://localhost:5274/` with the isolation headers and the service worker.
 
 ## License
 
