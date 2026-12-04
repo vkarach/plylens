@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "postinstall": "node scripts/copy-engine.ts",
+    "build:icons": "node scripts/build-icons.ts",
     "build:openings": "node scripts/build-openings.ts",
     "dev": "vite",
     "build": "vite build",
@@ -26,6 +27,7 @@
     "svelte": "^5.60.0"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@testing-library/svelte": "^5.4.2",
     "@types/node": "^24.19.4",
