@@ -6,7 +6,7 @@ import { buildManifest, type Target } from '../src/manifest.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TARGETS: Target[] = ['firefox', 'chrome'];
-const ENTRIES = ['background', 'options/optionsMain'];
+const ENTRIES = ['background', 'content/main', 'options/optionsMain'];
 const STATIC = ['options/options.html'];
 
 async function bundle(target: Target, entry: string) {
@@ -18,7 +18,7 @@ async function bundle(target: Target, entry: string) {
       outDir: resolve(root, 'dist', target),
       emptyOutDir: false,
       minify: false,
-      lib: { entry: resolve(root, 'src', `${entry}.ts`), formats: ['iife'], name: `plylens_${basename(entry)}`, fileName: () => `${basename(entry)}.js` },
+      lib: { entry: resolve(root, 'src', `${entry}.ts`), formats: ['iife'], name: `plylens_${basename(entry)}`, fileName: () => `${entry === 'content/main' ? 'content' : basename(entry)}.js` },
     },
   });
 }
