@@ -34,6 +34,15 @@
     <button type="button" aria-label="Last move" title="Last move (Down / End)" aria-disabled={atEnd} onclick={() => session.last()}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 5H19v14h-2.5zM5 5v14l10-7z" /></svg>
     </button>
+    <button
+      type="button"
+      aria-label="Back to game"
+      title="Back to game (Ctrl+Left)"
+      aria-disabled={!session.checkpoint}
+      onclick={() => session.backToGame()}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 9.5 9 15v-3.75h6a3.75 3.75 0 0 1 0 7.5h-4V21h4a6 6 0 0 0 0-12H9z" /></svg>
+    </button>
   </div>
   <span role="separator" aria-orientation="vertical"></span>
   <div role="group" aria-label="View">

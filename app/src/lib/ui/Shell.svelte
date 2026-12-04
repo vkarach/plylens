@@ -10,8 +10,9 @@
   import AnalysisPanel from './analysis/AnalysisPanel.svelte';
   import { live } from './analysis/live.svelte';
   import { describeMove } from './format';
-  import { claimsPointerFocus, ownsKeys } from './keys';
+  import { claimsPointerFocus, shortcutFor, type Shortcut } from './keys';
   import { showsBest } from './review/coach';
+  import { explorer, exploring } from './review/explore.svelte';
   import ReviewPanel from './review/ReviewPanel.svelte';
   import Tabs from './Tabs.svelte';
   import ImportDialog from './import/ImportDialog.svelte';
@@ -39,21 +40,20 @@
     }
     return reviewed && showsBest(reviewed, node.uci) ? [{ from: reviewed.bestUci.slice(0, 2), to: reviewed.bestUci.slice(2, 4), brush: 'best' }] : [];
   });
-  const evalPending = $derived(session.tab === 'analysis' && live.running);
+  const evalPending = $derived(session.tab === 'analysis' ? live.running : explorer.covers(session.path, exploring()));
   let heldScore: PositionScore | undefined;
   // keep the previous score on screen until the new position's first result instead of snapping to even
   const evalScore = $derived.by(() => (heldScore = liveTop?.score ?? reviewed?.scoreAfter ?? (evalPending ? heldScore : undefined)));
   const announcement = $derived(node.san ? describeMove(node, reviewed?.classification) : 'Start position');
 
-  const KEYS: Record<string, () => void> = {
-    ArrowLeft: () => session.prev(),
-    ArrowRight: () => session.next(),
-    ArrowUp: () => session.first(),
-    Home: () => session.first(),
-    ArrowDown: () => session.last(),
-    End: () => session.last(),
-    f: () => session.flip(),
-    F: () => session.flip(),
+  const ACTIONS: Record<Shortcut, () => void> = {
+    prev: () => session.prev(),
+    next: () => session.next(),
+    first: () => session.first(),
+    last: () => session.last(),
+    flip: () => session.flip(),
+    engine: () => live.toggle(),
+    backToGame: () => session.backToGame(),
   };
 
   let shell: HTMLElement;
@@ -64,19 +64,13 @@
     }
   }
 
-  // Space still activates a focused button or link
-  function spaceAction(target: EventTarget | null): (() => void) | undefined {
-    if (session.tab !== 'analysis' || (target instanceof Element && target.closest('button, a, summary, label'))) return undefined;
-    return () => live.toggle();
-  }
-
   function onkeydown(event: KeyboardEvent) {
     warmUp();
-    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || ownsKeys(event.target)) return;
-    const action = event.key === ' ' ? spaceAction(event.target) : KEYS[event.key];
-    if (!action) return;
+    if (event.defaultPrevented) return;
+    const shortcut = shortcutFor(event, session.tab === 'analysis');
+    if (!shortcut) return;
     event.preventDefault();
-    action();
+    ACTIONS[shortcut]();
   }
 
   onMount(() => {
