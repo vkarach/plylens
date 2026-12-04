@@ -16,6 +16,8 @@ function move(i: number, winBefore: number, winAfter: number): ReviewedMove {
     winAfter,
     bestUci: '',
     bestPv: [],
+    replyPv: [],
+    scoreBefore: { cp: 0 },
     scoreAfter: { cp: 0 },
   };
 }
@@ -23,6 +25,7 @@ function move(i: number, winBefore: number, winAfter: number): ReviewedMove {
 describe('whiteWinSeries', () => {
   it('turns mover-relative win chances into white win chances, starting at the root', () => {
     const review: Review = {
+      mainline: nodes.map((n) => n.id),
       moves: [move(0, 54, 55), move(1, 45, 40), move(2, 60, 62), move(3, 38, 30)],
       accuracy: { white: 0, black: 0 },
       counts: {} as never,
@@ -33,7 +36,7 @@ describe('whiteWinSeries', () => {
 
   it('is empty for a game without moves', () => {
     const empty = parsePgn('*')[0];
-    expect(whiteWinSeries(empty, { moves: [], accuracy: { white: 0, black: 0 }, counts: {} as never, keyMoments: [] })).toEqual([]);
+    expect(whiteWinSeries(empty, { mainline: [], moves: [], accuracy: { white: 0, black: 0 }, counts: {} as never, keyMoments: [] })).toEqual([]);
   });
 });
 

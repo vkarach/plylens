@@ -20,7 +20,12 @@
         <span class="name">{known(header(side, '')) ?? (side === 'white' ? 'White' : 'Black')}</span>
         {#if known(header(side, 'Elo'))}<span class="elo">{header(side, 'Elo')}</span>{/if}
         {#if review}
-          <span class="accuracy" aria-label="Accuracy {review.accuracy[side].toFixed(1)} percent">{review.accuracy[side].toFixed(1)}</span>
+          {@const accuracy = review.accuracy[side]}
+          {#if accuracy === undefined}
+            <span class="accuracy" aria-label="No accuracy, no moves">-</span>
+          {:else}
+            <span class="accuracy" aria-label="Accuracy {accuracy.toFixed(1)} percent">{accuracy.toFixed(1)}</span>
+          {/if}
         {/if}
       </div>
       {#if side === 'white'}<span class="result">{result ?? 'vs'}</span>{/if}

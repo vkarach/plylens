@@ -15,6 +15,10 @@
     numbered: boolean;
     alts: Cell[];
   }
+  interface Segment {
+    items: LineItem[];
+    alts: Cell[];
+  }
 
   let list: HTMLElement;
 
@@ -56,6 +60,18 @@
     return items;
   }
 
+  // a sideline ends the inline run so it can sit indented under the move it replaces
+  function segmentsOf(start: Cell): Segment[] {
+    const segments: Segment[] = [{ items: [], alts: [] }];
+    for (const item of lineOf(start)) {
+      const last = segments[segments.length - 1];
+      last.items.push(item);
+      if (item.alts.length) segments.push({ items: [], alts: [] });
+      last.alts = item.alts;
+    }
+    return segments.filter((s) => s.items.length);
+  }
+
   $effect(() => {
     void session.node;
     const current = list.querySelector<HTMLElement>('[aria-current="step"]');
@@ -87,12 +103,20 @@
 {/snippet}
 
 {#snippet variation(start: Cell)}
-  {#each lineOf(start) as item (item.cell.node.id)}
-    {@render move(item.cell, item.numbered ? moveLabel(item.cell.node) : item.cell.node.san)}
-    {#if item.cell.node.comment}<span class="comment">{item.cell.node.comment}</span>{/if}
-    {#each item.alts as alt (alt.node.id)}
-      <span class="nested">({@render variation(alt)})</span>
-    {/each}
+  {#each segmentsOf(start) as segment (segment.items[0].cell.node.id)}
+    <div class="run">
+      {#each segment.items as item (item.cell.node.id)}
+        {@render move(item.cell, item.numbered ? moveLabel(item.cell.node) : item.cell.node.san)}
+        {#if item.cell.node.comment}<span class="comment">{item.cell.node.comment}</span>{' '}{/if}
+      {/each}
+    </div>
+    {#if segment.alts.length}
+      <div class="vars">
+        {#each segment.alts as alt (alt.node.id)}
+          <div class="line">{@render variation(alt)}</div>
+        {/each}
+      </div>
+    {/if}
   {/each}
 {/snippet}
 
@@ -184,14 +208,23 @@
     font-size: 0.9em;
   }
 
+  .vars .vars {
+    margin-block: 0.125rem;
+    margin-inline-start: 0.5rem;
+    padding-block: 0;
+    padding-inline-end: 0;
+    border-inline-start-color: var(--accent-deep);
+    font-size: 1em;
+  }
+
+  .line + .line {
+    margin-block-start: 0.25rem;
+  }
+
   .vars .move {
     min-block-size: 1.5rem;
     padding-inline: 0.25rem;
     font-weight: 400;
-  }
-
-  .nested {
-    color: var(--text-sub);
   }
 
   .comment {
@@ -208,10 +241,6 @@
     grid-column: 1 / -1;
     margin: 0;
     padding: 0.25rem 0.5rem 0.25rem 1rem;
-  }
-
-  .nested .move {
-    color: var(--text);
   }
 
   .empty {

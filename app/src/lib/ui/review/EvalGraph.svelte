@@ -6,13 +6,14 @@
   import { describeMove } from '../format';
   import { mainlinePly, whiteWinSeries } from './graph';
 
-  let { review }: { review: Review } = $props();
+  let { review }: { review?: Review } = $props();
 
-  const series = $derived(whiteWinSeries(session.game, review));
-  const plies = $derived(Math.max(series.length - 1, 1));
-  const area = $derived(`M0 100 ${series.map((w, i) => `L${i} ${100 - w}`).join(' ')} L${series.length - 1} 100Z`);
+  const series = $derived(review ? whiteWinSeries(session.game, review) : []);
+  const length = $derived(mainline(session.game).length);
+  const plies = $derived(Math.max(length, 1));
+  const area = $derived(series.length ? `M0 100 ${series.map((w, i) => `L${i} ${100 - w}`).join(' ')} L${series.length - 1} 100Z` : '');
   const moments = $derived.by(() => {
-    const keys = new Set(review.keyMoments);
+    const keys = new Set(review?.keyMoments);
     return mainline(session.game).flatMap((node, i) => {
       const move = keys.has(node.id) ? session.reviewed(node.id) : undefined;
       return move && i + 1 < series.length ? [{ id: node.id, ply: i + 1, win: series[i + 1], color: BADGES[move.classification].color }] : [];
@@ -37,7 +38,7 @@
   <input
     type="range"
     min="0"
-    max={series.length - 1}
+    max={length}
     value={ply}
     aria-label="Evaluation graph"
     aria-valuetext={valuetext}

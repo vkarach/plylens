@@ -1,70 +1,121 @@
 <script lang="ts">
   import { nodeAt, type Path } from '../../game/tree';
+  import { lookupOpening } from '../../openings/lookup';
   import { session } from '../../state/session.svelte';
   import { settings } from '../../state/settings.svelte';
+  import type { PvMove } from '../analysis/pv';
   import { formatScore } from '../format';
   import ClassIcon from './ClassIcon.svelte';
-  import { coachText, sanOf, showsBest } from './coach';
+  import { explain } from './coach';
+  import { explorer } from './explore.svelte';
 
-  function anchorAt(path: Path) {
-    const move = session.reviewed(path[path.length - 1]);
-    return move && { path, move, node: nodeAt(session.game, path), parent: path.slice(0, -1) };
-  }
+  const LINE_PLIES = 8;
 
-  const anchor = $derived.by(() => {
-    if (session.lineOrigin) return anchorAt(session.lineOrigin);
-    for (let i = session.path.length; i > 0; i--) {
-      const found = anchorAt(session.path.slice(0, i));
-      if (found) return found;
-    }
-    return undefined;
+  const uid = $props.id();
+  const anchorPath = $derived<Path>(session.lineOrigin ?? session.path);
+  const node = $derived(nodeAt(session.game, anchorPath));
+  const move = $derived(anchorPath.length ? session.reviewed(node.id) : undefined);
+  const away = $derived(node.id !== session.node.id);
+
+  let opening = $state<{ fen: string; name: string }>();
+  $effect(() => {
+    if (move?.classification !== 'book') return;
+    const fen = node.fen;
+    let current = true;
+    void lookupOpening(fen).then((found) => {
+      if (current && found) opening = { fen, name: found.name };
+    });
+    return () => {
+      current = false;
+    };
   });
-  const bestSan = $derived(anchor ? sanOf(nodeAt(session.game, anchor.parent).fen, anchor.move.bestUci) : '');
-  const away = $derived(!!anchor && anchor.node.id !== session.node.id);
+
+  const explanation = $derived.by(() => {
+    if (!move) return undefined;
+    const fenBefore = nodeAt(session.game, anchorPath.slice(0, -1)).fen;
+    const name = opening?.fen === node.fen ? opening.name : undefined;
+    return explain(move, { san: node.san, uci: node.uci, fenBefore, fenAfter: node.fen, opening: name });
+  });
+
+  const waiting = $derived.by(() => {
+    if (!anchorPath.length) return 'Step through the game to see each move explained.';
+    if (explorer.pending === node.id) return `Analyzing ${node.san}...`;
+    if (explorer.error) return `Could not analyze ${node.san}: ${explorer.error}`;
+    if (session.reviewStatus === 'running') return `The review has not reached ${node.san} yet.`;
+    return `Analyzing ${node.san}...`;
+  });
+
+  function step(pv: string[], ply: number, after: boolean) {
+    session.showLine(anchorPath, pv, settings.autoplayMs, { after, ply });
+  }
 </script>
 
+{#snippet line(key: string, label: string, all: PvMove[], after: boolean)}
+  {@const moves = all.slice(0, LINE_PLIES)}
+  {@const pv = moves.map((m) => m.uci)}
+  <div class="line">
+    <span class="label" id="{uid}-{key}">{label}</span>
+    <button type="button" class="play" onclick={() => session.showLine(anchorPath, pv, settings.autoplayMs, { after })}>
+      Show {label.toLowerCase()}
+    </button>
+    <ol class="pv" aria-labelledby="{uid}-{key}">
+      {#each moves as m, i (i)}
+        <li>
+          <button type="button" class="pv-move" onclick={() => step(pv, i, after)}>
+            {#if m.number}<span class="number">{m.number}</span>{/if}{' '}{m.san}
+          </button>
+        </li>
+      {/each}
+    </ol>
+  </div>
+{/snippet}
+
 <div class="coach">
-  {#if anchor}
-    <p class="text">
-      <ClassIcon classification={anchor.move.classification} />
-      <span>{coachText(anchor.move, anchor.node.san, bestSan)}</span>
-      <span class="score">{formatScore(anchor.move.scoreAfter)}</span>
-    </p>
-    {#if away}
-      <button type="button" onclick={() => session.goTo(anchor.path)}>Back to {anchor.node.san}</button>
-    {:else if showsBest(anchor.move, anchor.node.uci) && anchor.move.bestPv.length}
-      <button type="button" onclick={() => session.showLine(anchor.path, anchor.move.bestPv, settings.autoplayMs)}>
-        Show line
-      </button>
-    {/if}
+  {#if move && explanation}
+    <div class="head">
+      <ClassIcon classification={move.classification} />
+      <p class="verdict">{explanation.verdict}</p>
+      <span class="score">{formatScore(move.scoreAfter)}</span>
+      {#if away}
+        <button type="button" class="back" onclick={() => session.goTo(anchorPath)}>Back to {node.san}</button>
+      {/if}
+    </div>
+    <p class="reason">{explanation.reason}</p>
+    <p class="chances">Winning chances {explanation.winBefore}% -> {explanation.winAfter}%</p>
+    {#if explanation.best}{@render line('best', 'Best line', explanation.best, false)}{/if}
+    {#if explanation.follow.length}{@render line('follow', 'What follows', explanation.follow, true)}{/if}
   {:else}
-    <p class="text hint">{session.path.length ? 'This move is not part of the review.' : 'Step through the game to see each move explained.'}</p>
+    <p class="hint">{waiting}</p>
   {/if}
 </div>
 
 <style>
   .coach {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    min-block-size: 2.75rem;
+    display: grid;
+    align-content: start;
+    gap: 0.375rem;
+    /* room for a verdict with both lines, so stepping between moves does not shift the move list */
+    min-block-size: 17.5rem;
     padding: 0.5rem 0.75rem;
     border-radius: 6px;
     background: var(--bg);
   }
 
-  .text {
+  .head {
     display: flex;
-    flex: 1 1 12rem;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
-    margin: 0;
-    font-size: 1.05em;
   }
 
-  .text :global(.icon) {
+  .head :global(.icon) {
     font-size: 1.4em;
+  }
+
+  .verdict {
+    margin: 0;
+    font-size: 1.05em;
+    font-weight: 600;
   }
 
   .score {
@@ -73,30 +124,80 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .reason,
+  .chances,
   .hint {
+    margin: 0;
+  }
+
+  .chances,
+  .hint {
+    color: var(--text-sub);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .line {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.125rem 0.5rem;
+  }
+
+  .label {
+    color: var(--text-sub);
+    font-size: 0.85em;
+    font-weight: 600;
+  }
+
+  .pv {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pv-move {
+    min-block-size: 1.75rem;
+    padding: 0 0.25rem;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .number {
     color: var(--text-sub);
   }
 
-  button {
-    min-block-size: 2.25rem;
-    padding: 0.25rem 0.75rem;
+  .play,
+  .back {
+    min-block-size: 1.75rem;
+    padding: 0.125rem 0.625rem;
     border: 1px solid var(--accent-light);
     border-radius: 6px;
     background: none;
     color: var(--text);
     font: inherit;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
   }
 
   @media (hover: hover) {
-    button:hover {
+    .pv-move:hover,
+    .play:hover,
+    .back:hover {
       background: var(--bg-over);
     }
   }
 
   @media (forced-colors: active) {
-    button {
+    .play,
+    .back {
       border-color: ButtonText;
     }
   }

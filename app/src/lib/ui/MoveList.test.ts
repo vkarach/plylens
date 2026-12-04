@@ -26,6 +26,16 @@ describe('MoveList', () => {
     expect([...container.querySelectorAll('.vars .move')].map(text)).toEqual(['1... c5', '2. Nf3', '2. c3', 'd5', '2... d6']);
   });
 
+  it('indents a nested sideline as its own block under the move it replaces', () => {
+    load('1. e4 e5 (1... c5 2. Nf3 (2. c3 d5) 2... d6) 2. Nf3 *');
+    const { container } = render(MoveList);
+    const outer = container.querySelector('.grid > .vars > .line')!;
+    const nested = outer.querySelector(':scope > .vars > .line')!;
+    expect(text(nested)).toBe('2. c3 d5');
+    const runs = [...outer.querySelectorAll(':scope > .run')].map(text);
+    expect(runs).toEqual(['1... c5 2. Nf3', '2... d6']);
+  });
+
   it('shows a filler before a black move that follows a variation', () => {
     load('1. e4 (1. d4 d5) 1... e5 *');
     const { container } = render(MoveList);
