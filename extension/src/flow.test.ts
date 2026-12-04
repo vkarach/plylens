@@ -61,3 +61,17 @@ describe('analyzeUrl', () => {
     await expect(analyzeUrl('https://lichess.org/AbCdEfGh', d)).resolves.toMatchObject({ ok: false });
   });
 });
+
+describe('analyzeUrl orientation hint', () => {
+  it('uses the board orientation read from the page for chess.com', async () => {
+    const d = deps();
+    await analyzeUrl('https://www.chess.com/game/live/1', d, { orientation: 'black' });
+    expect(decodeDeepLink(new URL(d.openTab.mock.calls[0][0]).hash)).toMatchObject({ orientation: 'black' });
+  });
+
+  it('lets the page hint win over the url side', async () => {
+    const d = deps();
+    await analyzeUrl('https://lichess.org/AbCdEfGh/white', d, { orientation: 'black' });
+    expect(decodeDeepLink(new URL(d.openTab.mock.calls[0][0]).hash)).toMatchObject({ orientation: 'black' });
+  });
+});
