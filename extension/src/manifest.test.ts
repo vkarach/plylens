@@ -46,6 +46,11 @@ describe('page integration', () => {
     expect(m.content_scripts.find((c) => c.js.includes('content.js'))).toEqual({ matches: ['https://*.chess.com/*', 'https://lichess.org/*'], js: ['content.js'], run_at: 'document_idle' });
     expect(m.action.default_title).toBe('Analyze in Plylens');
   });
+
+  it.each(['firefox', 'chrome'] as const)('opens a popup from the toolbar button for %s', (target) => {
+    const m = buildManifest(target) as unknown as { action: { default_popup: string } };
+    expect(m.action.default_popup).toBe('popup.html');
+  });
 });
 
 describe('relay bridge', () => {
@@ -69,5 +74,13 @@ describe('self-hosted firefox updates', () => {
     const g = gecko(buildManifest('firefox', '1.2.3'));
     expect(g.update_url).toBe('https://plylens.vkarach.com/extension/updates.json');
     expect(g.data_collection_permissions).toEqual({ required: ['none'] });
+  });
+});
+
+describe('icons', () => {
+  it.each(['firefox', 'chrome'] as const)('declares the extension and toolbar icons for %s', (target) => {
+    const m = buildManifest(target) as unknown as { icons: Record<string, string>; action: { default_icon: Record<string, string> } };
+    expect(m.icons).toEqual({ 16: 'icons/icon-16.png', 32: 'icons/icon-32.png', 48: 'icons/icon-48.png', 96: 'icons/icon-96.png', 128: 'icons/icon-128.png' });
+    expect(m.action.default_icon).toEqual({ 16: 'icons/icon-16.png', 32: 'icons/icon-32.png' });
   });
 });
