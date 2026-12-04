@@ -43,7 +43,15 @@ describe('options page', () => {
 describe('page integration', () => {
   it.each(['firefox', 'chrome'] as const)('injects the content script on game sites and has an action for %s', (target) => {
     const m = buildManifest(target) as unknown as { content_scripts: { matches: string[]; js: string[] }[]; action: { default_title: string } };
-    expect(m.content_scripts).toEqual([{ matches: ['https://*.chess.com/*', 'https://lichess.org/*'], js: ['content.js'], run_at: 'document_idle' }]);
+    expect(m.content_scripts.find((c) => c.js.includes('content.js'))).toEqual({ matches: ['https://*.chess.com/*', 'https://lichess.org/*'], js: ['content.js'], run_at: 'document_idle' });
     expect(m.action.default_title).toBe('Analyze in Plylens');
+  });
+});
+
+describe('relay bridge', () => {
+  it.each(['firefox', 'chrome'] as const)('injects the bridge only on candidate app origins for %s', (target) => {
+    const m = buildManifest(target) as unknown as { content_scripts: { matches: string[]; js: string[] }[] };
+    const bridge = m.content_scripts.find((c) => c.js.includes('bridge.js'));
+    expect(bridge?.matches).toEqual(['http://localhost/*', 'https://plylens.com/*', 'https://plylens.app/*']);
   });
 });
