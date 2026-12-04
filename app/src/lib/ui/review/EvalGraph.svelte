@@ -1,6 +1,6 @@
 <script lang="ts">
   import { BADGES } from '../../board/badges';
-  import { mainline, mainlinePath } from '../../game/tree';
+  import { mainline, mainlinePath, positionFromFen } from '../../game/tree';
   import type { Review } from '../../review/runner';
   import { session } from '../../state/session.svelte';
   import { describeMove } from '../format';
@@ -8,15 +8,17 @@
 
   let { review }: { review?: Review } = $props();
 
-  const flipped = $derived(session.orientation === 'black');
-  const series = $derived(review ? whiteWinSeries(session.game, review) : []);
+  const mine = $derived(session.orientation);
+  const series = $derived((review ? whiteWinSeries(session.game, review) : []).map((w) => (mine === 'white' ? w : 100 - w)));
   const length = $derived(mainline(session.game).length);
   const plies = $derived(Math.max(length, 1));
   const area = $derived(series.length ? `M0 100 ${series.map((w, i) => `L${i} ${100 - w}`).join(' ')} L${series.length - 1} 100Z` : '');
   const moments = $derived.by(() => {
     const keys = new Set(review?.keyMoments);
-    return mainline(session.game).flatMap((node, i) => {
-      const move = keys.has(node.id) ? session.reviewed(node.id) : undefined;
+    const nodes = mainline(session.game);
+    return nodes.flatMap((node, i) => {
+      const before = i ? nodes[i - 1].fen : session.game.root.fen;
+      const move = keys.has(node.id) && positionFromFen(before).turn === mine ? session.reviewed(node.id) : undefined;
       return move && i + 1 < series.length ? [{ id: node.id, ply: i + 1, win: series[i + 1], color: BADGES[move.classification].color }] : [];
     });
   });
@@ -28,13 +30,13 @@
 </script>
 
 <div class="graph">
-  <svg class:flipped viewBox="0 0 {plies} 100" preserveAspectRatio="none" aria-hidden="true">
+  <svg viewBox="0 0 {plies} 100" preserveAspectRatio="none" aria-hidden="true">
     <rect class="black" width={plies} height="100" />
     <path class="white" d={area} />
     <line class="mid" x1="0" x2={plies} y1="50" y2="50" />
   </svg>
   {#each moments as m (m.id)}
-    <span class="moment" style:--x={m.ply / plies} style:--y="{flipped ? m.win : 100 - m.win}%" style:--c={m.color}></span>
+    <span class="moment" style:--x={m.ply / plies} style:--y="{100 - m.win}%" style:--c={m.color}></span>
   {/each}
   <input
     type="range"
@@ -56,10 +58,6 @@
     border-radius: 6px;
     overflow: clip;
     background: var(--eval-black);
-  }
-
-  svg.flipped {
-    transform: scaleY(-1);
   }
 
   svg {
