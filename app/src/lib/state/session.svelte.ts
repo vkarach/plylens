@@ -207,7 +207,10 @@ export class Session {
     if (!path.length) return;
     this.stopAutoplay();
     if (startsWith(this.path, path)) this.moveTo(path.slice(0, -1));
-    if (this.shown?.root && startsWith(this.shown.root, path)) this.shown.root = undefined;
+    if (this.shown?.root && startsWith(this.shown.root, path)) {
+      this.shown = undefined;
+      this.lineOrigin = undefined;
+    }
     if (findNode(this.game, path)) deleteNode(this.game, path);
   }
 
@@ -273,7 +276,7 @@ export class Session {
     this.path = path;
     if (!startsWith(this.trail, path)) this.trail = path;
     const shown = this.shown;
-    const onLine = shown && isAhead(path, shown.base) && (startsWith(shown.end, path) || (!!shown.root && startsWith(path, shown.root)));
+    const onLine = shown && startsWith(path, shown.base) && (startsWith(shown.end, path) || (!!shown.root && startsWith(path, shown.root)));
     if (shown && !onLine) {
       if (shown.root) deleteNode(this.game, shown.root);
       this.shown = undefined;

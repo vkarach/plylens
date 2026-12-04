@@ -616,3 +616,18 @@ describe('prev after own moves', () => {
     expect(session.path).toEqual(origin);
   });
 });
+
+describe('stepping back out of a shown line', () => {
+  it('keeps the line at its base so forward retraces it', () => {
+    session.load(session.game, { ply: 4 });
+    const origin = [...session.path];
+    session.showLine(origin, ['a7a6', 'a2a3'], 1000, { ply: 1 });
+    const end = [...session.path];
+    session.prev();
+    session.prev();
+    expect(session.path).toEqual(origin.slice(0, -1));
+    session.next();
+    session.next();
+    expect(session.path).toEqual(end);
+  });
+});
