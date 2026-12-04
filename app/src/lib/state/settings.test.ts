@@ -10,6 +10,7 @@ describe('loadSettings', () => {
     expect(loadSettings()).toEqual({
       flavor: defaultFlavor(),
       reviewDepth: 16,
+      autoReview: true,
       analysisLines: 3,
       volume: 0.7,
       muted: false,
@@ -56,5 +57,13 @@ describe('loadSettings', () => {
     const changed = { ...defaultSettings(), flavor: 'full' as const, volume: 0.3, muted: true, autoplayMs: 500 };
     saveSettings(changed);
     expect(loadSettings()).toEqual(changed);
+  });
+
+  it('reviews automatically by default and keeps the choice', () => {
+    expect(defaultSettings().autoReview).toBe(true);
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ autoReview: false }));
+    expect(loadSettings().autoReview).toBe(false);
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ autoReview: 'no' }));
+    expect(loadSettings().autoReview).toBe(true);
   });
 });

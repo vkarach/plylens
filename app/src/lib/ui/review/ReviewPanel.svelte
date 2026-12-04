@@ -1,12 +1,10 @@
 <script lang="ts">
-  import { enginePool } from '../../engine/provider';
-  import { runReview } from '../../review/runner';
   import { session, type ReviewStatus } from '../../state/session.svelte';
-  import { settings } from '../../state/settings.svelte';
   import MoveList from '../MoveList.svelte';
   import AccuracySummary from './AccuracySummary.svelte';
   import CoachLine from './CoachLine.svelte';
   import EvalGraph from './EvalGraph.svelte';
+  import { startReview } from './start';
 
   const ACTION: Record<Exclude<ReviewStatus, 'running'>, string> = {
     none: 'Start review',
@@ -18,13 +16,6 @@
   const hasMoves = $derived(session.game.root.children.length > 0);
   const percent = $derived(Math.round((session.reviewProgress ?? 0) * 100));
   const status = $derived(session.reviewError ? `Review failed: ${session.reviewError}` : session.reviewStatus === 'complete' ? 'Review complete' : '');
-
-  function start() {
-    const { flavor, reviewDepth: depth } = settings;
-    void session.startReview(async (game, onProgress, signal) =>
-      runReview(game, await enginePool(flavor), { depth, flavor }, onProgress, signal),
-    );
-  }
 </script>
 
 <div class="review">
@@ -41,7 +32,7 @@
   {:else if hasMoves}
     {@const done = session.reviewStatus === 'complete'}
     <div class="run">
-      <button type="button" class={done ? 'secondary rerun' : 'primary'} onclick={start}>{ACTION[session.reviewStatus]}</button>
+      <button type="button" class={done ? 'secondary rerun' : 'primary'} onclick={startReview}>{ACTION[session.reviewStatus]}</button>
       {#if session.reviewError}<p class="error">Review failed: {session.reviewError}</p>{/if}
     </div>
   {:else}

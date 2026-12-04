@@ -14,6 +14,7 @@
   import { showsBest } from './review/coach';
   import { explorer, exploring } from './review/explore.svelte';
   import ReviewPanel from './review/ReviewPanel.svelte';
+  import { startReview } from './review/start';
   import Tabs from './Tabs.svelte';
   import ImportDialog from './import/ImportDialog.svelte';
   import Library from './library/Library.svelte';
@@ -72,6 +73,14 @@
     event.preventDefault();
     ACTIONS[shortcut]();
   }
+
+  let autoReviewed: object | undefined;
+  $effect(() => {
+    const game = session.game;
+    if (!settings.autoReview || autoReviewed === game || !game.root.children.length || session.reviewStatus !== 'none') return;
+    autoReviewed = game;
+    startReview();
+  });
 
   onMount(() => {
     applyDeepLink(location.hash);

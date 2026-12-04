@@ -7,6 +7,7 @@ export const SETTINGS_KEY = 'ca.settings.v1';
 export interface Settings {
   flavor: EngineFlavor;
   reviewDepth: number;
+  autoReview: boolean;
   analysisLines: number;
   volume: number;
   muted: boolean;
@@ -21,6 +22,7 @@ export function defaultSettings(): Settings {
   return {
     flavor: defaultFlavor(),
     reviewDepth: 16,
+    autoReview: true,
     analysisLines: 3,
     volume: 0.7,
     muted: false,
@@ -40,6 +42,7 @@ const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   // a threaded build saved on an isolated page cannot start on one that is not
   flavor: (v) => v === 'lite-single' || ((v === 'lite' || v === 'full') && !!globalThis.crossOriginIsolated),
   reviewDepth: inRange(8, 30),
+  autoReview: (v) => typeof v === 'boolean',
   analysisLines: inRange(1, 5),
   volume: inRange(0, 1),
   muted: (v) => typeof v === 'boolean',

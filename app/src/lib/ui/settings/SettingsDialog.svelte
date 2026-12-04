@@ -87,6 +87,10 @@
       <p id="settings-isolation" class="hint">Multi-threaded engines need a cross-origin isolated page, which this one is not.</p>
     {/if}
     {@render ranges(ENGINE_RANGES)}
+    <label class="toggle">
+      <input type="checkbox" switch bind:checked={settings.autoReview} />
+      Review games automatically
+    </label>
   </fieldset>
 
   <fieldset>
