@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Engine } from './engine';
-import { resetSharedEngine, sharedEngine } from './provider';
+import { poolSize, resetSharedEngine, sharedEngine } from './provider';
 
 function fakeEngine() {
   return { terminate: vi.fn(), alive: true } as unknown as Engine;
@@ -43,5 +43,14 @@ describe('sharedEngine', () => {
     await sharedEngine('lite');
     (dead as { alive: boolean }).alive = false;
     expect(await sharedEngine('lite')).toBe(fresh);
+  });
+});
+
+describe('poolSize', () => {
+  it('scales with cores and stays within 1..4', () => {
+    expect(poolSize(1)).toBe(1);
+    expect(poolSize(8)).toBe(2);
+    expect(poolSize(16)).toBe(4);
+    expect(poolSize(64)).toBe(4);
   });
 });

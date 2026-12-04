@@ -150,35 +150,66 @@ function summarize(
 
 export async function runReview(
   game: Game,
-  engine: ReviewEngine,
+  engines: ReviewEngine | ReviewEngine[],
   opts: ReviewOptions,
   onProgress: (done: number, total: number, partial?: Review) => void,
   signal?: AbortSignal,
 ): Promise<Review> {
   if (signal?.aborted) throw abortError();
+  const pool = Array.isArray(engines) ? engines : [engines];
   const nodes = [game.root, ...mainline(game)];
   const opening = await openingOf(game);
   const evals: PositionEval[] = [];
   const moves: ReviewedMove[] = [];
+  const ready = new Map<number, PositionEval>();
   let review = summarize(nodes, [], evals, opening);
   onProgress(0, nodes.length, review);
-  for (const node of nodes) {
-    evals.push(await evaluatePosition(node.fen, engine, opts, signal));
-    const i = evals.length - 1;
-    if (i > 0) {
-      moves.push(
-        reviewMove({
-          fenBefore: nodes[i - 1].fen,
-          node,
-          before: evals[i - 1],
-          after: evals[i],
-          isBook: i <= (opening?.bookPlies ?? 0),
-          prevOpponentClass: moves.at(-1)?.classification,
-        }),
-      );
-      review = summarize(nodes, [...moves], evals, opening);
+
+  const drain = () => {
+    for (let next = ready.get(evals.length); next; next = ready.get(evals.length)) {
+      ready.delete(evals.length);
+      evals.push(next);
+      const i = evals.length - 1;
+      if (i > 0) {
+        moves.push(
+          reviewMove({
+            fenBefore: nodes[i - 1].fen,
+            node: nodes[i],
+            before: evals[i - 1],
+            after: evals[i],
+            isBook: i <= (opening?.bookPlies ?? 0),
+            prevOpponentClass: moves.at(-1)?.classification,
+          }),
+        );
+        review = summarize(nodes, [...moves], evals, opening);
+      }
+      onProgress(evals.length, nodes.length, i > 0 ? review : undefined);
     }
-    onProgress(evals.length, nodes.length, i > 0 ? review : undefined);
+  };
+
+  const stop = new AbortController();
+  const relay = () => stop.abort();
+  signal?.addEventListener('abort', relay);
+  let cursor = 0;
+  const work = async (engine: ReviewEngine) => {
+    try {
+      while (cursor < nodes.length && !stop.signal.aborted) {
+        const i = cursor++;
+        ready.set(i, await evaluatePosition(nodes[i].fen, engine, opts, stop.signal));
+        drain();
+      }
+    } catch (error) {
+      stop.abort();
+      throw error;
+    }
+  };
+  try {
+    const results = await Promise.allSettled(pool.map(work));
+    const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected' && (r.reason as Error)?.name !== 'AbortError');
+    if (failed) throw failed.reason;
+    if (signal?.aborted || results.some((r) => r.status === 'rejected')) throw abortError();
+  } finally {
+    signal?.removeEventListener('abort', relay);
   }
   return review;
 }

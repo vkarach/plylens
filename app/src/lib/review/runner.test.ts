@@ -71,7 +71,7 @@ describe('runReview', () => {
     const game = play(QUIET);
     const engine = new FakeEngine(quietScript(game));
     const review = await runReview(game, engine, OPTS, noProgress);
-    expect(engine.requests[0]).toEqual({ depth: 16, multiPV: 2 });
+    expect(engine.requests[0]).toMatchObject({ depth: 16, multiPV: 2 });
     const ids = mainline(game).map((n) => n.id);
     expect(review.moves.map((m) => m.classification)).toEqual(['book', 'book', 'best', 'mistake', 'miss', 'great']);
     expect(review.moves.map((m) => m.nodeId)).toEqual(ids);
@@ -200,5 +200,24 @@ describe('reviewMove', () => {
     const cached = new FakeEngine(script);
     await evaluatePosition(e5.fen, cached, OPTS);
     expect(cached.calls).toHaveLength(0);
+  });
+});
+
+describe('runReview with an engine pool', () => {
+  it('splits positions across engines and matches the single-engine result', async () => {
+    const game = play(QUIET);
+    const single = await runReview(game, new FakeEngine(quietScript(game)), OPTS, noProgress);
+    await closeDb();
+    globalThis.indexedDB = new IDBFactory();
+    const a = new FakeEngine(quietScript(game));
+    const b = new FakeEngine(quietScript(game));
+    const seen: number[] = [];
+    const pooled = await runReview(game, [a, b], OPTS, (done) => seen.push(done));
+    expect(a.calls.length).toBeGreaterThan(0);
+    expect(b.calls.length).toBeGreaterThan(0);
+    expect(a.calls.length + b.calls.length).toBe(fens(game).length);
+    expect(pooled).toEqual(single);
+    expect(seen).toEqual([...seen].sort((x, y) => x - y));
+    expect(seen.at(-1)).toBe(fens(game).length);
   });
 });
