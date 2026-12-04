@@ -42,4 +42,11 @@ describe('nginx config for plylens.vkarach.com', () => {
     expect(locations.find((l) => l.match.includes('wasm'))?.body).toContain('default_type application/wasm;');
     expect(block('/')).toContain('try_files $uri $uri/ /index.html;');
   });
+
+  it('serves the extension files outside the release, with the install type for xpi', () => {
+    const body = block('/extension/');
+    expect(body).toContain('alias /home/valik/projects/plylens/extension/;');
+    expect(body).toContain('default_type application/x-xpinstall;');
+    expect(body).toContain('add_header Cache-Control "no-cache" always;');
+  });
 });
