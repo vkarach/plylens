@@ -4,11 +4,13 @@
   "license": "GPL-3.0-or-later",
   "workspaces": [
     "shared",
-    "app"
+    "app",
+    "extension"
   ],
   "scripts": {
     "dev": "npm run dev -w app",
     "build": "npm run build -w app",
+    "build:ext": "npm run build -w extension",
     "test": "npm test --workspaces"
   }
 }
