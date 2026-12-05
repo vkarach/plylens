@@ -53,15 +53,36 @@ export function setVolume(v: number): void {
   if (master && context) master.gain.setValueAtTime(volume, context.currentTime);
 }
 
+export function spacer(gapMs: number): (nowMs: number) => boolean {
+  let last = -Infinity;
+  return (nowMs) => {
+    if (nowMs - last < gapMs) return false;
+    last = nowMs;
+    return true;
+  };
+}
+
+// scrubbing the graph fires a move per frame; one sound per gap, the previous one fades out
+const moveGate = spacer(120);
+const FADE = 0.03;
+let voice: GainNode | undefined;
+
 export function playSound(kind: SoundKind): void {
   if (volume === 0) return;
+  if (kind !== 'badge' && !moveGate(performance.now())) return;
   const { ctx, out } = audio();
   if (ctx.state === 'suspended') void ctx.resume();
   void load(kind).then((buffer) => {
     if (!buffer) return;
+    if (voice) {
+      voice.gain.setValueAtTime(voice.gain.value, ctx.currentTime);
+      voice.gain.linearRampToValueAtTime(0, ctx.currentTime + FADE);
+    }
+    const gain = ctx.createGain();
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    source.connect(out);
+    source.connect(gain).connect(out);
     source.start();
+    if (kind !== 'badge') voice = gain;
   });
 }

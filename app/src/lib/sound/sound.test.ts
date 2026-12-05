@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { soundFor } from './sound';
+import { soundFor, spacer } from './sound';
+
+describe('spacer', () => {
+  it('lets the first call through', () => {
+    expect(spacer(100)(0)).toBe(true);
+  });
+
+  it('drops calls closer than the gap and passes later ones', () => {
+    const ok = spacer(100);
+    expect([ok(0), ok(40), ok(99), ok(100), ok(150), ok(220)]).toEqual([true, false, false, true, false, true]);
+  });
+});
 
 describe('soundFor', () => {
   it('picks a sound from the move san', () => {
