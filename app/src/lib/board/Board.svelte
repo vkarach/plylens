@@ -111,6 +111,11 @@
       best: brush('best', '--accent-light', 10),
       played: brush('played', '--accent', 10),
       line: brush('line', '--text-sub', 8),
+      // chessground's own names for the arrows and circles the user draws
+      green: brush('green', '--accent-deep', 10),
+      red: brush('red', '--accent-light', 10),
+      blue: brush('blue', '--accent', 10),
+      yellow: brush('yellow', '--text-sub', 10),
     });
     cg = api;
     return () => {
