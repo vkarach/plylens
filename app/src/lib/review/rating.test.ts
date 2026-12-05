@@ -100,7 +100,7 @@ describe('performanceShift', () => {
   });
 
   it('ignores a small difference', () => {
-    expect(performanceShift([...Array(8).fill(90), ...Array(8).fill(82)])).toBeUndefined();
+    expect(performanceShift([...Array(8).fill(90), ...Array(8).fill(68)])).toBeUndefined();
   });
 
   it('finds the move after which play got worse', () => {

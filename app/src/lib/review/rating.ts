@@ -70,7 +70,8 @@ export function userSide(headers: Record<string, string | undefined>, users: str
 }
 
 const MIN_SEGMENT = 5;
-const MIN_DROP = 15;
+// 25 fires on ~13% of lichess sides; 15 fired on 47%, which is noise
+const MIN_DROP = 25;
 
 export function performanceShift(accuracies: number[]): { after: number; direction: 'worse' | 'better' } | undefined {
   let best: { after: number; diff: number } | undefined;
