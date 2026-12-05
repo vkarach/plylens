@@ -4,6 +4,7 @@
   import AccuracySummary from './AccuracySummary.svelte';
   import CoachLine from './CoachLine.svelte';
   import EvalGraph from './EvalGraph.svelte';
+  import PerformanceShift from './PerformanceShift.svelte';
   import { startReview } from './start';
 
   const ACTION: Record<Exclude<ReviewStatus, 'running'>, string> = {
@@ -22,6 +23,8 @@
   <AccuracySummary game={session.game} review={session.review} orientation={session.orientation} />
 
   {#if session.review || session.reviewStatus === 'running'}<EvalGraph review={session.review} />{/if}
+
+  <PerformanceShift game={session.game} review={session.review} />
 
   {#if session.reviewStatus === 'running'}
     <div class="run">

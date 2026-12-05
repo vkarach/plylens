@@ -3,6 +3,7 @@ import type { EngineFlavor } from '../engine/flavor';
 import type { EngineLine } from '../engine/uci';
 import type { GameSummary } from '../game/pgn';
 import { toEpd } from '../openings/epd';
+import type { SideStat } from '../review/rating';
 
 export type GameSource = 'pgn' | 'fen' | 'chesscom' | 'lichess' | 'link';
 
@@ -12,6 +13,7 @@ export interface StoredGame {
   summary: GameSummary;
   source: GameSource;
   importedAt: number;
+  performance?: { white?: SideStat; black?: SideStat };
 }
 
 interface Schema extends DBSchema {

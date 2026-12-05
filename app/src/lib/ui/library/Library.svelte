@@ -25,6 +25,8 @@
     modal.open();
   }
 
+  const level = $derived(library.level([settings.chesscomUser, settings.lichessUser]));
+
   const players = ({ summary }: StoredGame) => `${summary.white} vs ${summary.black}`;
 
   function userFor(source: GameSource): string | undefined {
@@ -71,6 +73,9 @@
 <Modal bind:this={modal} id={DIALOG.library} title="Library" size="wide" onopen={() => library.refresh()} {onclose}>
   {#if library.error || failure}
     <p class="error">{failure ?? library.error}</p>
+  {/if}
+  {#if level}
+    <p class="level">Your level: ~{level.rating} from {level.games} reviewed games</p>
   {/if}
   {#if library.games.length}
     <ul>
@@ -174,8 +179,14 @@
   }
 
   .empty,
-  .error {
+  .error,
+  .level {
     margin: 0;
+  }
+
+  .level {
+    margin-block-end: 0.75rem;
+    font-weight: 600;
   }
 
   .empty {

@@ -3,6 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/svelte';
 import { importText } from '../../import/text';
+import type { Review } from '../../review/runner';
 import { library } from '../../state/library.svelte';
 import { session } from '../../state/session.svelte';
 import { settings } from '../../state/settings.svelte';
@@ -42,6 +43,17 @@ describe('Library', () => {
     expect(session.game.headers.White).toBe('Alice');
     expect(session.orientation).toBe('black');
     await vi.waitFor(() => expect(dialog.open).toBe(false));
+  });
+
+  it('shows the level over the remembered player reviewed games', async () => {
+    for (const white of ['A', 'B', 'C']) {
+      const g = importText(`[White "${white}"]\n[Black "Erik"]\n\n1. e4 e5 *`)[0];
+      await library.add(g, 'chesscom');
+      await library.record(g, { moves: [{ accuracy: 90 }, { accuracy: 90 }] } as Review);
+    }
+    settings.chesscomUser = 'erik';
+    const { findByText } = await setup();
+    expect(await findByText(/Your level: ~\d+ from 3 reviewed games/)).toBeTruthy();
   });
 
   it('deletes a game and brings it back on undo', async () => {
