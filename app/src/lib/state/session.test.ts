@@ -62,6 +62,26 @@ describe('load', () => {
   });
 });
 
+describe('clear', () => {
+  it('starts an empty game from the initial position and keeps the orientation', () => {
+    session.flip();
+    session.next();
+    session.clear();
+    expect(session.game.root.children).toEqual([]);
+    expect(session.game.headers).toEqual({});
+    expect(session.path).toEqual([]);
+    expect(session.orientation).toBe('black');
+  });
+
+  it('drops the review and lets a new move start a fresh line', () => {
+    session.review = { mainline: [], moves: [], accuracy: { white: 0, black: 0 }, counts: {} as never, keyMoments: [] };
+    session.clear();
+    session.play('e2e4');
+    expect(session.review).toBeUndefined();
+    expect(mainline(session.game).map((n) => n.san)).toEqual(['e4']);
+  });
+});
+
 describe('navigation', () => {
   it('next/prev walk the mainline', () => {
     session.next();

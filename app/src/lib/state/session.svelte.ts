@@ -88,6 +88,10 @@ export class Session {
     this.orientation = opts.orientation ?? sideOf(game.headers, [settings.chesscomUser, settings.lichessUser]) ?? 'white';
   }
 
+  clear(): void {
+    this.load(gameFromFen(START), { orientation: this.orientation });
+  }
+
   reviewed(nodeId: string): ReviewedMove | undefined {
     return this.reviewIndex.get(nodeId) ?? this.explored.get(nodeId);
   }
