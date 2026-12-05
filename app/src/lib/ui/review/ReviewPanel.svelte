@@ -56,10 +56,12 @@
     gap: 0.75rem;
     min-block-size: 0;
     padding-inline: 0.75rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .review > :global(.moves) {
-    flex: 1;
+    flex: 1 0 16rem;
     margin-inline: -0.75rem;
   }
 
