@@ -12,11 +12,11 @@ describe('ratingFromAccuracy', () => {
   });
 
   it('maps the measured lichess band means back to their bands', () => {
-    expect(ratingFromAccuracy(86.3)).toBe(1000);
-    expect(ratingFromAccuracy(87.5)).toBe(1400);
-    expect(ratingFromAccuracy(88.9)).toBe(1800);
-    expect(ratingFromAccuracy(90.7)).toBe(2200);
-    expect(ratingFromAccuracy(92.2)).toBe(2600);
+    expect(ratingFromAccuracy(65.6)).toBe(1050);
+    expect(ratingFromAccuracy(71.1)).toBe(1450);
+    expect(ratingFromAccuracy(75.8)).toBe(1850);
+    expect(ratingFromAccuracy(81.5)).toBe(2250);
+    expect(ratingFromAccuracy(85.4)).toBe(2650);
   });
 
   it('clamps at both ends', () => {
@@ -47,6 +47,10 @@ describe('performanceRating', () => {
   it('is pulled down by a blunder', () => {
     expect(performanceRating([95, 95, 95, 5])).toBeLessThan(performanceRating([95, 95, 95, 95])!);
   });
+
+  it('is dragged to the floor by one queen drop among perfect moves', () => {
+    expect(performanceRating([...Array(19).fill(100), 0])).toBeLessThan(1000);
+  });
 });
 
 describe('sideStat', () => {
@@ -54,23 +58,23 @@ describe('sideStat', () => {
     expect(sideStat([])).toBeUndefined();
   });
 
-  it('sums accuracy and counts moves', () => {
-    expect(sideStat([80, 90, 100])).toEqual({ moves: 3, accuracySum: 270 });
+  it('sums reciprocal accuracy (floored at 1) and counts moves', () => {
+    expect(sideStat([80, 100, 0])).toEqual({ moves: 3, inverseSum: 1 / 80 + 1 / 100 + 1 });
   });
 });
 
 describe('overallRating', () => {
   it('needs at least three games', () => {
-    expect(overallRating([{ moves: 20, accuracySum: 1800 }, { moves: 20, accuracySum: 1800 }])).toBeUndefined();
+    expect(overallRating([{ moves: 20, inverseSum: 20 / 60 }, { moves: 20, inverseSum: 20 / 60 }])).toBeUndefined();
   });
 
-  it('weights games by their moves and reports the count', () => {
+  it('takes the harmonic mean over all moves and reports the game count', () => {
     const stats = [
-      { moves: 10, accuracySum: 900 },
-      { moves: 30, accuracySum: 2700 },
-      { moves: 20, accuracySum: 1800 },
+      { moves: 10, inverseSum: 10 / 60 },
+      { moves: 30, inverseSum: 30 / 60 },
+      { moves: 20, inverseSum: 20 / 60 },
     ];
-    expect(overallRating(stats)).toEqual({ rating: ratingFromAccuracy(90), games: 3 });
+    expect(overallRating(stats)).toEqual({ rating: ratingFromAccuracy(60), games: 3 });
   });
 });
 

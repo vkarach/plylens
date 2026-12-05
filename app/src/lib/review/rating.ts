@@ -1,15 +1,16 @@
 import type { Color } from '../game/tree';
 
-// Mean per-move accuracy by band over ~620k lichess sides (tools/calibrate-rating.py); ends extrapolated.
+// Harmonic mean of per-move accuracy at 100-Elo band midpoints over ~620k lichess sides (tools/calibrate-rating.py); ends extrapolated.
 const TABLE: readonly (readonly [accuracy: number, rating: number])[] = [
-  [75, 200],
-  [84, 500],
-  [86.3, 1000],
-  [87.5, 1400],
-  [88.9, 1800],
-  [90.7, 2200],
-  [92.2, 2600],
-  [95, 2800],
+  [45, 200],
+  [54.7, 450],
+  [58.6, 650],
+  [65.6, 1050],
+  [71.1, 1450],
+  [75.8, 1850],
+  [81.5, 2250],
+  [85.4, 2650],
+  [88, 2800],
 ];
 
 export function ratingFromAccuracy(accuracy: number): number {
@@ -36,26 +37,29 @@ export function splitBySide(moves: { accuracy: number }[], firstMover: Color): R
   return out;
 }
 
+const inverse = (x: number) => 1 / Math.max(1, x);
+
 export function performanceRating(accuracies: number[]): number | undefined {
-  return accuracies.length ? ratingFromAccuracy(mean(accuracies)) : undefined;
+  const stat = sideStat(accuracies);
+  return stat && ratingFromAccuracy(stat.moves / stat.inverseSum);
 }
 
 export interface SideStat {
   moves: number;
-  accuracySum: number;
+  inverseSum: number;
 }
 
 const MIN_GAMES = 3;
 
 export function sideStat(accuracies: number[]): SideStat | undefined {
-  return accuracies.length ? { moves: accuracies.length, accuracySum: accuracies.reduce((a, b) => a + b, 0) } : undefined;
+  return accuracies.length ? { moves: accuracies.length, inverseSum: accuracies.reduce((a, x) => a + inverse(x), 0) } : undefined;
 }
 
 export function overallRating(stats: SideStat[]): { rating: number; games: number } | undefined {
   if (stats.length < MIN_GAMES) return undefined;
   const moves = stats.reduce((a, s) => a + s.moves, 0);
-  const sum = stats.reduce((a, s) => a + s.accuracySum, 0);
-  return { rating: ratingFromAccuracy(sum / moves), games: stats.length };
+  const sum = stats.reduce((a, s) => a + s.inverseSum, 0);
+  return { rating: ratingFromAccuracy(moves / sum), games: stats.length };
 }
 
 export function userSide(headers: Record<string, string | undefined>, users: string[]): Color | undefined {

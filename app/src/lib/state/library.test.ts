@@ -25,7 +25,7 @@ describe('library level', () => {
   it('records both sides on the stored game', async () => {
     await library.add(first, 'pgn');
     await library.record(first, reviewOf([80, 60]));
-    expect(library.games[0].performance).toEqual({ white: { moves: 1, accuracySum: 80 }, black: { moves: 1, accuracySum: 60 } });
+    expect(library.games[0].performance).toEqual({ white: { moves: 1, inverseSum: 1 / 80 }, black: { moves: 1, inverseSum: 1 / 60 } });
   });
 
   it('ignores a game that is not in the library', async () => {
