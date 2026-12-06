@@ -122,9 +122,9 @@ function reasonFor(move: ReviewedMove, bestSan: string, replySan: string, facts:
     case 'blunder':
       return pick(
         [
-          `Gives up ${loss} winning chances. Best was ${bestSan}${replySan ? `; now ${replySan} is strong for the opponent` : ''}.`,
-          `${bestSan} was needed here; this gives up ${loss} winning chances${replySan ? `, and ${replySan} is now strong` : ''}.`,
-          `This costs ${loss} winning chances. ${bestSan} was the move${replySan ? `, and now ${replySan} hurts` : ''}.`,
+          `Gives up ${loss} winning chances. Best was ${bestSan}${replySan ? `; the opponent's best reply is now ${replySan}` : ''}.`,
+          `${bestSan} was needed here; this gives up ${loss} winning chances${replySan ? `, and the opponent answers ${replySan}` : ''}.`,
+          `This costs ${loss} winning chances. ${bestSan} was the move${replySan ? `; now the opponent plays ${replySan}` : ''}.`,
         ],
         seed,
       );

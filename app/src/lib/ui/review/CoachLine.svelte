@@ -9,7 +9,7 @@
   import { explain } from './coach';
   import { explorer } from './explore.svelte';
 
-  const LINE_PLIES = 8;
+  const LINE_PLIES = 6;
 
   const uid = $props.id();
   const anchorPath = $derived<Path>(session.lineOrigin ?? session.path);
@@ -45,23 +45,51 @@
     return `Analyzing ${node.san}...`;
   });
 
-  function step(pv: string[], ply: number, after: boolean) {
+  let active = $state<string>();
+
+  function step(key: string, pv: string[], ply: number, after: boolean) {
+    active = key;
     session.showLine(anchorPath, pv, settings.autoplayMs, { after, ply });
+  }
+
+  function toggle(key: string, pv: string[], after: boolean) {
+    if (session.autoplaying && active === key) return session.stopAutoplay();
+    active = key;
+    session.showLine(anchorPath, pv, settings.autoplayMs, { after });
+  }
+
+  function currentPly(key: string, after: boolean): number {
+    if (active !== key || !session.lineOrigin) return -1;
+    return session.path.length - (after ? anchorPath.length : anchorPath.length - 1) - 1;
   }
 </script>
 
 {#snippet line(key: string, label: string, all: PvMove[], after: boolean)}
   {@const moves = all.slice(0, LINE_PLIES)}
   {@const pv = moves.map((m) => m.uci)}
+  {@const playing = session.autoplaying && active === key && !!session.lineOrigin}
+  {@const current = currentPly(key, after)}
   <div class="line">
     <span class="label" id="{uid}-{key}">{label}</span>
-    <button type="button" class="play" onclick={() => session.showLine(anchorPath, pv, settings.autoplayMs, { after })}>
-      Show {label.toLowerCase()}
+    <button
+      type="button"
+      class="play"
+      class:on={playing}
+      aria-label="{playing ? 'Stop' : 'Play'} {label.toLowerCase()}"
+      onclick={() => toggle(key, pv, after)}
+    >
+      {playing ? 'Stop' : 'Play'}
     </button>
     <ol class="pv" aria-labelledby="{uid}-{key}">
       {#each moves as m, i (i)}
         <li>
-          <button type="button" class="pv-move" onclick={() => step(pv, i, after)}>
+          <button
+            type="button"
+            class="pv-move"
+            class:current={i === current}
+            aria-current={i === current ? 'step' : undefined}
+            onclick={() => step(key, pv, i, after)}
+          >
             {#if m.number}<span class="number">{m.number}</span>{/if}{' '}{m.san}
           </button>
         </li>
@@ -81,7 +109,6 @@
       {/if}
     </div>
     <p class="reason">{explanation.reason}</p>
-    <p class="chances">Winning chances {explanation.winBefore}% -> {explanation.winAfter}%</p>
     {#if explanation.best}{@render line('best', 'Best line', explanation.best, false)}{/if}
     {#if explanation.follow.length}{@render line('follow', 'What follows', explanation.follow, true)}{/if}
   {:else}
@@ -101,7 +128,7 @@
 
   /* room for a verdict with both lines, so stepping between moves does not shift the move list */
   .ready {
-    min-block-size: 17.5rem;
+    min-block-size: 14rem;
   }
 
   .head {
@@ -128,12 +155,10 @@
   }
 
   .reason,
-  .chances,
   .hint {
     margin: 0;
   }
 
-  .chances,
   .hint {
     color: var(--text-sub);
     font-variant-numeric: tabular-nums;
@@ -170,6 +195,21 @@
     color: var(--text);
     font: inherit;
     cursor: pointer;
+  }
+
+  .pv-move.current {
+    background: var(--accent-light);
+    color: var(--bg);
+    font-weight: 600;
+  }
+
+  .pv-move.current .number {
+    color: inherit;
+  }
+
+  .play.on {
+    background: var(--accent-light);
+    color: var(--bg);
   }
 
   .number {

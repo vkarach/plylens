@@ -47,8 +47,29 @@ describe('CoachLine', () => {
     expect(coach).toContain('a3');
     expect(coach).toContain('23% winning chances');
     expect(coach).toContain('e4');
-    expect(coach).toContain('Winning chances 54% -> 31%');
+    expect(coach).not.toContain('Winning chances');
     expect(coach).toContain('-0.80');
+  });
+
+  it('plays a line on one click and stops it on the next', async () => {
+    session.addExplored(mistake());
+    const { getByRole, queryByRole } = render(CoachLine);
+    await fireEvent.click(getByRole('button', { name: 'Play best line' }));
+    expect(session.autoplaying).toBe(true);
+    expect(queryByRole('button', { name: 'Play best line' })).toBeNull();
+    expect(getByRole('button', { name: 'Play what follows' })).toBeTruthy();
+    await fireEvent.click(getByRole('button', { name: 'Stop best line' }));
+    expect(session.autoplaying).toBe(false);
+    expect(getByRole('button', { name: 'Play best line' })).toBeTruthy();
+  });
+
+  it('marks the move of the line that is currently shown', async () => {
+    session.addExplored(mistake());
+    const { getByRole } = render(CoachLine);
+    await fireEvent.click(within(getByRole('list', { name: 'Best line' })).getByRole('button', { name: 'e5' }));
+    const current = getByRole('list', { name: 'Best line' }).querySelectorAll('[aria-current="step"]');
+    expect([...current].map(text)).toEqual(['e5']);
+    expect(getByRole('list', { name: 'What follows' }).querySelectorAll('[aria-current]')).toHaveLength(0);
   });
 
   it('lists the best line and what follows as moves to step into', () => {
@@ -58,10 +79,10 @@ describe('CoachLine', () => {
     expect([...getByRole('list', { name: 'What follows' }).querySelectorAll('button')].map(text)).toEqual(['1... e5', '2. Nf3']);
   });
 
-  it('keeps long engine lines to their first eight plies', () => {
+  it('keeps long engine lines to their first six plies', () => {
     session.addExplored({ ...mistake(), bestPv: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5a4', 'g8f6', 'e1g1', 'f8e7'] });
     const { getByRole } = render(CoachLine);
-    expect(getByRole('list', { name: 'Best line' }).querySelectorAll('button')).toHaveLength(8);
+    expect(getByRole('list', { name: 'Best line' }).querySelectorAll('button')).toHaveLength(6);
   });
 
   it('steps into the best line from the position before the move and offers a way back', async () => {

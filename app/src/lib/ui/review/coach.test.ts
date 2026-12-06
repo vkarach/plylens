@@ -100,7 +100,7 @@ describe('explain', () => {
     for (const classification of ALL) {
       for (const nodeId of IDS) {
         const e = explain(reviewed(classification, { nodeId, bestUci: 'a2a3', secondBestWin: 38, winAfter: 51 }), { ...ctx, opening: 'Anderssen Opening' });
-        expect(`${e.verdict} ${e.reason}`).not.toMatch(/engine/i);
+        expect(`${e.verdict} ${e.reason}`).not.toMatch(/engine|hurts|is now strong/i);
       }
     }
   });
