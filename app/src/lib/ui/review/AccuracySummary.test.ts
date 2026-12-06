@@ -30,13 +30,13 @@ describe('AccuracySummary rating', () => {
   it('shows the rating each side played at', () => {
     const { getByLabelText } = setup('1. e4 e5 2. Nf3 Nc6 *', [90, 70, 90, 70]);
     const suffix = ', a rough estimate from one game';
-    expect(getByLabelText('White played like rating ' + ratingFromAccuracy(90) + suffix).textContent).toContain('~' + ratingFromAccuracy(90) + ' (rough)');
-    expect(getByLabelText('Black played like rating ' + ratingFromAccuracy(70) + suffix).textContent).toContain('~' + ratingFromAccuracy(70) + ' (rough)');
+    expect(getByLabelText('White played like rating ' + ratingFromAccuracy(90) + suffix).textContent).toBe('~' + ratingFromAccuracy(90));
+    expect(getByLabelText('Black played like rating ' + ratingFromAccuracy(70) + suffix).textContent).toBe('~' + ratingFromAccuracy(70));
   });
 
-  it('shows nothing for a side with no reviewed moves', () => {
-    const { queryByLabelText } = setup('1. e4 e5 *', [90]);
-    expect(queryByLabelText(/^Black played like/)).toBeNull();
+  it('waits for the whole review before rating anyone', () => {
+    const { queryByLabelText } = setup('1. e4 e5 2. Nf3 Nc6 *', [90, 70, 90]);
+    expect(queryByLabelText(/played like/)).toBeNull();
   });
 
   it('shows nothing without a review', () => {

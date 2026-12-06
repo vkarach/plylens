@@ -3,7 +3,7 @@
   import { positionFromFen, type Color, type Game } from '../../game/tree';
   import { CLASSIFICATIONS } from '../../review/classify';
   import { performanceRating, splitBySide } from '../../review/rating';
-  import type { Review } from '../../review/runner';
+  import { isComplete, type Review } from '../../review/runner';
   import ClassIcon from './ClassIcon.svelte';
 
   let { game, review, orientation = 'white' }: { game: Game; review?: Review; orientation?: Color } = $props();
@@ -11,6 +11,7 @@
   const sides = $derived<Color[]>(orientation === 'black' ? ['black', 'white'] : ['white', 'black']);
   const elos = $derived((['white', 'black'] as Color[]).map((side) => Number(known(header(side, 'Elo')))).filter((n) => n > 0));
   const avgElo = $derived(elos.length === 2 ? Math.round((elos[0] + elos[1]) / 2) : undefined);
+  const finished = $derived(!!review && isComplete(review));
   const played = $derived(review ? splitBySide(review.moves, positionFromFen(game.root.fen).turn) : undefined);
   const header = (side: Color, key: string) => game.headers[`${side === 'white' ? 'White' : 'Black'}${key}`];
   const known = (v: string | undefined) => (v && v !== '?' && v !== '-' ? v : undefined);
@@ -30,8 +31,8 @@
           {:else}
             <span class="accuracy" aria-label="Accuracy {accuracy.toFixed(1)} percent">{accuracy.toFixed(1)}</span>
           {/if}
-          {@const rating = played && performanceRating(played[side])}
-          {#if rating}<span class="played" aria-label="{side === 'white' ? 'White' : 'Black'} played like rating {rating}, a rough estimate from one game" title="Rough estimate from one game">Played like ~{rating} (rough)</span>{/if}
+          {@const rating = finished && played && performanceRating(played[side])}
+          {#if rating}<span class="played" aria-label="{side === 'white' ? 'White' : 'Black'} played like rating {rating}, a rough estimate from one game" title="Played like ~{rating}: a rough estimate from this one game">~{rating}</span>{/if}
         {/if}
       </div>
       {#if index === 0}<span class="result">{result ?? 'vs'}</span>{/if}

@@ -70,7 +70,7 @@
   </div>
 {/snippet}
 
-<div class="coach">
+<div class="coach" class:ready={move && explanation}>
   {#if move && explanation}
     <div class="head">
       <ClassIcon classification={move.classification} />
@@ -94,11 +94,14 @@
     display: grid;
     align-content: start;
     gap: 0.375rem;
-    /* room for a verdict with both lines, so stepping between moves does not shift the move list */
-    min-block-size: 17.5rem;
     padding: 0.5rem 0.75rem;
     border-radius: 6px;
     background: var(--bg);
+  }
+
+  /* room for a verdict with both lines, so stepping between moves does not shift the move list */
+  .ready {
+    min-block-size: 17.5rem;
   }
 
   .head {
