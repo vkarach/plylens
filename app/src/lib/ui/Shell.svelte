@@ -99,9 +99,7 @@
 <main class="shell" bind:this={shell}>
   <h1 class="visually-hidden">ChessAnalyzer</h1>
 
-  <div class="eval">
-    <EvalBar score={evalScore} orientation={session.orientation} />
-  </div>
+  <EvalBar score={evalScore} orientation={session.orientation} />
 
   <div class="board">
     <Board
@@ -143,17 +141,13 @@
     display: grid;
     grid-template-areas:
       'eval board panel'
-      '. controls panel';
-    grid-template-columns: 1.75rem minmax(16rem, calc(100dvh - 7rem)) minmax(18rem, 26rem);
+      'evaltext controls panel';
+    grid-template-columns: 2.25rem minmax(16rem, calc(100dvh - 7rem)) minmax(18rem, 26rem);
     grid-template-rows: auto auto;
     justify-content: center;
     align-content: start;
     gap: 0.75rem;
     padding: 1rem;
-  }
-
-  .eval {
-    grid-area: eval;
   }
 
   .board {
@@ -190,9 +184,9 @@
     .shell {
       grid-template-areas:
         'eval board'
-        'controls controls'
+        'evaltext controls'
         'panel panel';
-      grid-template-columns: 1.25rem minmax(0, min(100%, calc(100dvh - 9rem)));
+      grid-template-columns: 2rem minmax(0, min(100%, calc(100dvh - 9rem)));
       gap: 0.5rem;
       padding: 0.5rem;
     }

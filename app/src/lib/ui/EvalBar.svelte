@@ -13,7 +13,6 @@
 
   const white = $derived(score ? winPercent(score) : 50);
   const text = $derived(score ? formatScore(score) : '');
-  const whiteAhead = $derived(white >= 50);
 </script>
 
 <div
@@ -23,13 +22,13 @@
   aria-label={score ? `Evaluation ${text}` : 'Evaluation not available'}
 >
   <div class="white" style:block-size="{white}%"></div>
-  {#if score}
-    <span class="score" class:on-white={whiteAhead} aria-hidden="true">{text.replace(/^\+/, '')}</span>
-  {/if}
+  <div class="zero"></div>
 </div>
+<span class="readout" aria-hidden="true">{text.replace(/^\+/, '')}</span>
 
 <style>
   .evalbar {
+    grid-area: eval;
     position: relative;
     display: flex;
     flex-direction: column-reverse;
@@ -57,25 +56,21 @@
     }
   }
 
-  .score {
+  .zero {
     position: absolute;
     inset-inline: 0;
-    inset-block-start: 0.25rem;
-    font: 700 clamp(8px, 34cqi, 11px) / 1 system-ui, sans-serif;
+    inset-block-start: calc(50% - 1px);
+    block-size: 2px;
+    background: var(--accent-light);
+  }
+
+  .readout {
+    grid-area: evaltext;
+    min-block-size: 1rem;
+    color: var(--text-sub);
+    font: 700 11px / 1 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
     text-align: center;
-    color: var(--eval-white);
-  }
-
-  .score.on-white {
-    inset-block: auto 0.25rem;
-    color: var(--eval-black);
-  }
-
-  .flipped .score {
-    inset-block: auto 0.25rem;
-  }
-
-  .flipped .score.on-white {
-    inset-block: 0.25rem auto;
+    white-space: nowrap;
   }
 </style>
