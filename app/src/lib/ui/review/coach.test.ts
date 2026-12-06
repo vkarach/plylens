@@ -59,6 +59,43 @@ describe('explain', () => {
     }
   });
 
+  describe('says what actually went wrong', () => {
+    const reasons = (move: Partial<ReviewedMove>, c: Partial<typeof ctx>) =>
+      IDS.map((nodeId) => explain(reviewed('mistake', { nodeId, ...move }), { ...ctx, ...c }).reason);
+    const hang = {
+      san: 'Nb5',
+      uci: 'c3b5',
+      fenBefore: '4k3/8/2p5/8/8/2N5/8/4K3 w - - 0 1',
+      fenAfter: '4k3/8/2p5/1N6/8/8/8/4K3 b - - 1 1',
+    };
+
+    it('names the piece that hangs and who takes it', () => {
+      for (const r of reasons({ bestUci: 'e1d1', bestPv: ['e1d1'], replyPv: ['c6b5'] }, hang)) {
+        expect(r).toContain('knight');
+        expect(r).toContain('b5');
+        expect(r).toContain('Kd1');
+      }
+    });
+
+    it('names the material the reply wins when the moved piece is safe', () => {
+      const lose = { san: 'Ke2', uci: 'e1e2', fenBefore: '4k3/8/8/8/3b4/8/8/R3K3 w - - 0 1', fenAfter: '4k3/8/8/8/3b4/8/4K3/R7 b - - 1 1' };
+      for (const r of reasons({ bestUci: 'a1a8', bestPv: ['a1a8'], replyPv: ['d4a1'] }, lose)) expect(r).toContain('rook');
+    });
+
+    it('names the material the best line would have won', () => {
+      const miss = { san: 'Ke2', uci: 'e1e2', fenBefore: '4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1', fenAfter: '4k3/8/8/3q4/8/8/4K3/3R4 b - - 1 1' };
+      for (const r of reasons({ bestUci: 'd1d5', bestPv: ['d1d5'], replyPv: [] }, miss)) {
+        expect(r).toContain('queen');
+        expect(r).toContain('Rxd5');
+      }
+    });
+
+    it('warns about a checkmate the move allows and a mate it throws away', () => {
+      for (const r of reasons({ scoreAfter: { mate: -2 } }, {})) expect(r).toContain('checkmate in 2');
+      for (const r of reasons({ scoreBefore: { mate: 3 }, scoreAfter: { cp: 100 } }, {})) expect(r).toContain('mate in 3');
+    });
+  });
+
   it('never mentions the engine in verdicts or reasons', () => {
     for (const classification of ALL) {
       for (const nodeId of IDS) {

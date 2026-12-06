@@ -3,6 +3,7 @@ import { InvalidFenError, positionFromFen, uciToMove } from '../../game/tree';
 import type { Classification } from '../../review/classify';
 import type { ReviewedMove } from '../../review/runner';
 import { pvMoves, type PvMove } from '../analysis/pv';
+import { factsOf, type Facts } from './facts';
 
 type Say = (san: string) => string;
 
@@ -47,9 +48,49 @@ export interface Explanation {
 
 const chances = (win: number) => (win < 1 ? 'less than 1%' : `${Math.round(win)}%`);
 
-function reasonFor(move: ReviewedMove, bestSan: string, replySan: string, opening?: string): string {
+const WORSE: ReadonlySet<Classification> = new Set(['inaccuracy', 'mistake', 'blunder', 'miss']);
+
+function material(points: number): string {
+  if (points >= 9) return 'the queen';
+  if (points >= 5) return 'a rook';
+  if (points >= 3) return 'a piece';
+  return 'a pawn';
+}
+
+function causeFor(facts: Facts, bestSan: string, replySan: string, seed: string): string | undefined {
+  const fix = bestSan ? ` ${bestSan} was the move.` : '';
+  if (facts.mated !== undefined && facts.mated > 0) {
+    return pick([`This allows checkmate in ${facts.mated}.${fix}`, `After this the opponent has a forced checkmate in ${facts.mated}.${fix}`], seed);
+  }
+  if (facts.missedMate !== undefined) {
+    return pick(
+      [`There was a forced mate in ${facts.missedMate}${bestSan ? ` with ${bestSan}` : ''}, and this lets it slip.`, `${bestSan || 'Another move'} led to a forced mate in ${facts.missedMate}.`],
+      seed,
+    );
+  }
+  if (facts.hung && facts.lost > 0 && replySan) {
+    const { role, square } = facts.hung;
+    return pick(
+      [`The ${role} on ${square} just hangs: ${replySan} takes it.${fix}`, `${replySan} wins the ${role} on ${square} for nothing.${fix}`, `Nothing protects the ${role} on ${square}, so ${replySan} wins it.${fix}`],
+      seed,
+    );
+  }
+  if (facts.lost > 0 && replySan) {
+    const what = material(facts.lost);
+    return pick([`${replySan} wins ${what}.${fix}`, `This drops ${what} to ${replySan}.${fix}`, `The opponent gets ${what} with ${replySan}.${fix}`], seed);
+  }
+  if (facts.missed > 0 && bestSan) {
+    const what = material(facts.missed);
+    return pick([`${bestSan} won ${what}, but this lets it go.`, `${bestSan} picked up ${what}; this misses it.`, `Missed a chance to win ${what} with ${bestSan}.`], seed);
+  }
+  return undefined;
+}
+
+function reasonFor(move: ReviewedMove, bestSan: string, replySan: string, facts: Facts, opening?: string): string {
   const loss = chances(Math.max(0, move.winBefore - move.winAfter));
   const seed = move.nodeId;
+  const cause = WORSE.has(move.classification) ? causeFor(facts, bestSan, replySan, seed) : undefined;
+  if (cause) return cause;
   switch (move.classification) {
     case 'brilliant':
       return pick(
@@ -111,7 +152,7 @@ export function explain(move: ReviewedMove, { san, uci, fenBefore, fenAfter, ope
   const bestSan = best?.[0]?.san ?? sanOf(fenBefore, move.bestUci);
   return {
     verdict: pick(VERDICT[move.classification], move.nodeId)(san),
-    reason: reasonFor(move, bestSan, follow[0]?.san ?? '', opening),
+    reason: reasonFor(move, bestSan, follow[0]?.san ?? '', factsOf(move, { fenBefore, uci }), opening),
     winBefore: Math.round(move.winBefore),
     winAfter: Math.round(move.winAfter),
     ...(best?.length && { best }),
