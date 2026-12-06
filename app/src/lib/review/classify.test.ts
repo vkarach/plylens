@@ -67,4 +67,11 @@ describe('classifyMove', () => {
     expect(classifyMove(ctx({ winBefore: 60, winAfter: 60, secondBestWin: 50 }))).toBe('best');
     expect(classifyMove(ctx({ winBefore: 98, winAfter: 99, secondBestWin: 60 }))).toBe('best');
   });
+
+  it('does not call an obvious recapture great', () => {
+    const trade = { fenBefore: KNIGHT_TRADE, uci: 'd4c6', bestUci: 'd4c6', legalCount: 30, winBefore: 60, winAfter: 60, secondBestWin: 30 };
+    expect(classifyMove(ctx({ ...trade, prevUci: 'b8c6' }))).toBe('best');
+    expect(classifyMove(ctx({ ...trade, prevUci: 'a7a6' }))).toBe('great');
+    expect(classifyMove(ctx(trade))).toBe('great');
+  });
 });

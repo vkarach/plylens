@@ -28,6 +28,7 @@ export interface MoveContext {
   bestUci: string;
   secondBestWin?: number;
   prevOpponentClass?: Classification;
+  prevUci?: string;
 }
 
 export const THRESHOLDS = {
@@ -81,6 +82,15 @@ export function isSacrifice(fenBefore: string, uci: string): boolean {
   return false;
 }
 
+export function isRecapture(fenBefore: string, uci: string, prevUci: string | undefined): boolean {
+  if (!prevUci || prevUci.slice(2, 4) !== uci.slice(2, 4)) return false;
+  const pos = positionFromFen(fenBefore);
+  const move = uciToMove(pos, uci);
+  if (!move || !('from' in move)) return false;
+  const target = pos.board.get(move.to);
+  return !!target && target.color !== pos.turn;
+}
+
 export function classifyMove(ctx: MoveContext): Classification {
   if (ctx.legalCount === 1) return 'forced';
   if (ctx.isBook) return 'book';
@@ -104,7 +114,8 @@ export function classifyMove(ctx: MoveContext): Classification {
     base === 'best' &&
     ctx.secondBestWin !== undefined &&
     ctx.winAfter - ctx.secondBestWin >= THRESHOLDS.greatGap &&
-    ctx.winBefore < THRESHOLDS.decidedWinBefore
+    ctx.winBefore < THRESHOLDS.decidedWinBefore &&
+    !isRecapture(ctx.fenBefore, ctx.uci, ctx.prevUci)
   ) {
     return 'great';
   }

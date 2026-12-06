@@ -89,9 +89,10 @@ export interface MoveInput {
   after: PositionEval;
   isBook: boolean;
   prevOpponentClass?: Classification;
+  prevUci?: string;
 }
 
-export function reviewMove({ fenBefore, node, before, after, isBook, prevOpponentClass }: MoveInput): ReviewedMove {
+export function reviewMove({ fenBefore, node, before, after, isBook, prevOpponentClass, prevUci }: MoveInput): ReviewedMove {
   const pos = positionFromFen(fenBefore);
   const mover = pos.turn;
   const [best, second] = before.lines;
@@ -108,6 +109,7 @@ export function reviewMove({ fenBefore, node, before, after, isBook, prevOpponen
     bestUci: best.pv[0],
     secondBestWin,
     prevOpponentClass,
+    prevUci,
   });
   return {
     nodeId: node.id,
@@ -179,6 +181,7 @@ export async function runReview(
             after: evals[i],
             isBook: i <= (opening?.bookPlies ?? 0),
             prevOpponentClass: moves.at(-1)?.classification,
+            prevUci: nodes[i - 1].uci,
           }),
         );
         review = summarize(nodes, [...moves], evals, opening);

@@ -66,7 +66,7 @@ export class MoveExplorer {
       const after = await evaluatePosition(node.fen, engine, opts, signal);
       if (signal.aborted) return;
       const prevOpponentClass = this.target.reviewed(parent.id)?.classification;
-      this.target.addExplored(reviewMove({ fenBefore: parent.fen, node, before, after, isBook, prevOpponentClass }));
+      this.target.addExplored(reviewMove({ fenBefore: parent.fen, node, before, after, isBook, prevOpponentClass, prevUci: parent.uci }));
       this.error = undefined;
     } catch (error) {
       if (signal.aborted) return;
