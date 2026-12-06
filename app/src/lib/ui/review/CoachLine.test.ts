@@ -44,8 +44,9 @@ describe('CoachLine', () => {
     session.addExplored(mistake());
     const { container } = render(CoachLine);
     const coach = text(container.querySelector('.coach'));
-    expect(coach).toContain('a3 is a mistake.');
-    expect(coach).toContain('Gives up 23% winning chances. Best was e4; now e5 is strong for the opponent.');
+    expect(coach).toContain('a3');
+    expect(coach).toContain('23% winning chances');
+    expect(coach).toContain('e4');
     expect(coach).toContain('Winning chances 54% -> 31%');
     expect(coach).toContain('-0.80');
   });

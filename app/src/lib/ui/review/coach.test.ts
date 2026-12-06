@@ -22,13 +22,16 @@ function reviewed(classification: Classification, extra: Partial<ReviewedMove> =
   };
 }
 
+const ALL: Classification[] = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder', 'forced'];
+const IDS = Array.from({ length: 24 }, (_, i) => `node-${i}`);
+
 const ctx = { san: 'a3', uci: 'a2a3', fenBefore: START, fenAfter: AFTER_A3 };
 const sans = (line?: { san: string }[]) => line?.map((m) => m.san);
 
 describe('explain', () => {
   it('gives the verdict, the win chance swing and what follows for every move', () => {
     const e = explain(reviewed('mistake'), ctx);
-    expect(e.verdict).toBe('a3 is a mistake.');
+    expect(e.verdict).toContain('a3');
     expect(e.winBefore).toBe(54);
     expect(e.winAfter).toBe(31);
     expect(sans(e.follow)).toEqual(['e5', 'Nf3']);
@@ -41,24 +44,44 @@ describe('explain', () => {
     expect(explain(reviewed('book'), ctx).best).toBeUndefined();
   });
 
-  it.each<[Classification, Partial<ReviewedMove>, string]>([
-    ['blunder', {}, 'Gives up 23% winning chances. Best was e4; now e5 is strong for the opponent.'],
-    ['mistake', {}, 'Gives up 23% winning chances. Best was e4; now e5 is strong for the opponent.'],
-    ['inaccuracy', { winAfter: 47 }, 'Gives up 7% winning chances. e4 was stronger.'],
-    ['good', { winAfter: 51 }, 'Close to the best move e4, giving up 3% winning chances.'],
-    ['excellent', { winAfter: 54 }, 'Close to the best move e4, giving up less than 1% winning chances.'],
-    ['best', { bestUci: 'a2a3' }, "The engine's top choice."],
-    ['great', { bestUci: 'a2a3', winAfter: 60, secondBestWin: 38 }, 'Hard to find: the next best move gives up 22% winning chances.'],
-    ['brilliant', { bestUci: 'a2a3' }, 'A sacrifice that works: the engine confirms it holds up.'],
-    ['miss', {}, 'The opponent just erred, but this lets it go: e4 would have punished it.'],
-    ['forced', {}, 'The only legal move.'],
-  ])('%s explains why', (classification, extra, reason) => {
-    expect(explain(reviewed(classification, extra), ctx).reason).toBe(reason);
+  it.each<[Classification, Partial<ReviewedMove>, string[]]>([
+    ['blunder', {}, ['23%', 'e4', 'e5']],
+    ['mistake', {}, ['23%', 'e4', 'e5']],
+    ['inaccuracy', { winAfter: 47 }, ['7%', 'e4']],
+    ['good', { winAfter: 51 }, ['3%', 'e4']],
+    ['excellent', { winAfter: 54 }, ['less than 1%', 'e4']],
+    ['great', { bestUci: 'a2a3', winAfter: 60, secondBestWin: 38 }, ['22%']],
+    ['miss', {}, ['e4']],
+  ])('%s explains why with the numbers and moves', (classification, extra, facts) => {
+    for (const nodeId of IDS) {
+      const reason = explain(reviewed(classification, { ...extra, nodeId }), ctx).reason;
+      for (const fact of facts) expect(reason).toContain(fact);
+    }
+  });
+
+  it('never mentions the engine in verdicts or reasons', () => {
+    for (const classification of ALL) {
+      for (const nodeId of IDS) {
+        const e = explain(reviewed(classification, { nodeId, bestUci: 'a2a3', secondBestWin: 38, winAfter: 51 }), { ...ctx, opening: 'Anderssen Opening' });
+        expect(`${e.verdict} ${e.reason}`).not.toMatch(/engine/i);
+      }
+    }
+  });
+
+  it('words the same move the same way every time but varies between moves', () => {
+    for (const classification of ALL) {
+      const once = (nodeId: string) => explain(reviewed(classification, { nodeId }), ctx);
+      expect(once('n1')).toEqual(once('n1'));
+      expect(new Set(IDS.map((id) => once(id).verdict)).size).toBeGreaterThan(1);
+      expect(new Set(IDS.map((id) => once(id).reason)).size).toBeGreaterThan(1);
+    }
   });
 
   it('names the opening for a book move when known', () => {
-    expect(explain(reviewed('book'), { ...ctx, opening: 'Anderssen Opening' }).reason).toBe('A known opening move: Anderssen Opening.');
-    expect(explain(reviewed('book'), ctx).reason).toBe('A known opening move.');
+    for (const nodeId of IDS) {
+      expect(explain(reviewed('book', { nodeId }), { ...ctx, opening: 'Anderssen Opening' }).reason).toContain('Anderssen Opening');
+      expect(explain(reviewed('book', { nodeId }), ctx).reason).not.toContain('undefined');
+    }
   });
 
   it('has nothing to follow after a final position', () => {
