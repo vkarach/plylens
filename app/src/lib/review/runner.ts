@@ -183,7 +183,7 @@ export async function runReview(
         );
         review = summarize(nodes, [...moves], evals, opening);
       }
-      onProgress(evals.length, nodes.length, i > 0 ? review : undefined);
+      onProgress(evals.length + ready.size, nodes.length, i > 0 ? review : undefined);
     }
   };
 
@@ -196,6 +196,7 @@ export async function runReview(
       while (cursor < nodes.length && !stop.signal.aborted) {
         const i = cursor++;
         ready.set(i, await evaluatePosition(nodes[i].fen, engine, opts, stop.signal));
+        onProgress(evals.length + ready.size, nodes.length);
         drain();
       }
     } catch (error) {

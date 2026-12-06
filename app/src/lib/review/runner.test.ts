@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AnalyzeOptions } from '../engine/engine';
 import type { EngineLine, Score } from '../engine/uci';
 import { addMove, gameFromFen, mainline, type Game, type Path } from '../game/tree';
@@ -95,6 +95,26 @@ describe('runReview', () => {
     const seen: [number, number][] = [];
     await runReview(game, new FakeEngine(quietScript(game)), OPTS, (done, total) => seen.push([done, total]));
     expect(seen.at(-1)).toEqual([7, 7]);
+  });
+
+  it('counts finished positions in progress even while an earlier one is still running', async () => {
+    const game = play(QUIET);
+    const [first] = fens(game);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const slow: ReviewEngine = {
+      analyze: async (fen, opts) => {
+        if (fen === first) await gate;
+        return new FakeEngine(quietScript(game)).analyze(fen, opts);
+      },
+    };
+    const seen: number[] = [];
+    const run = runReview(game, [slow, new FakeEngine(quietScript(game))], OPTS, (done) => seen.push(done));
+    await vi.waitFor(() => expect(seen.at(-1)).toBe(6));
+    release();
+    await run;
+    expect(seen.at(-1)).toBe(7);
+    expect(seen).toEqual([...seen].sort((a, b) => a - b));
   });
 
   it('emits a growing partial review as positions are evaluated', async () => {
