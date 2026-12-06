@@ -3,6 +3,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import App from './App.svelte';
 import { registerWorker } from './sw/register';
+import { restoreSession, startResume } from './lib/state/resume.svelte';
 
 if (!Object.hasOwn(HTMLElement.prototype, 'focusGroup')) {
   void import('@microsoft/focusgroup-polyfill/shadowless').then(({ polyfillBodyAndObserve }) => polyfillBodyAndObserve());
@@ -11,6 +12,9 @@ if (!Object.hasOwn(HTMLElement.prototype, 'focusGroup')) {
 if (!('switch' in HTMLInputElement.prototype)) void import('input-switch-polyfill');
 
 if (!('commandForElement' in HTMLButtonElement.prototype)) void import('invokers-polyfill');
+
+restoreSession();
+startResume();
 
 mount(App, { target: document.getElementById('app')! });
 
