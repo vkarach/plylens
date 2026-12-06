@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Engine } from './engine';
-import { poolSize, resetSharedEngine, sharedEngine } from './provider';
+import { enginePool, poolSize, resetSharedEngine, sharedEngine } from './provider';
 
 function fakeEngine() {
   return { terminate: vi.fn(), alive: true } as unknown as Engine;
@@ -47,10 +47,22 @@ describe('sharedEngine', () => {
 });
 
 describe('poolSize', () => {
-  it('scales with cores and stays within 1..4', () => {
+  it('leaves one core free and stays within 1..6', () => {
     expect(poolSize(1)).toBe(1);
-    expect(poolSize(8)).toBe(2);
-    expect(poolSize(16)).toBe(4);
-    expect(poolSize(64)).toBe(4);
+    expect(poolSize(2)).toBe(1);
+    expect(poolSize(4)).toBe(3);
+    expect(poolSize(8)).toBe(6);
+    expect(poolSize(64)).toBe(6);
+  });
+});
+
+describe('enginePool', () => {
+  it('runs single-thread engines with a small hash', async () => {
+    vi.stubGlobal('navigator', { hardwareConcurrency: 8 });
+    const create = vi.spyOn(Engine, 'create').mockImplementation(async () => fakeEngine());
+    const engines = await enginePool('lite-pool-test' as never);
+    expect(engines).toHaveLength(6);
+    expect(create).toHaveBeenCalledWith('lite-pool-test', { threads: 1, hashMb: 16 });
+    vi.unstubAllGlobals();
   });
 });

@@ -24,7 +24,7 @@ export function resetSharedEngine(): void {
 let pool: { flavor: EngineFlavor; engines: Promise<Engine[]> } | undefined;
 
 export function poolSize(cores: number): number {
-  return Math.max(1, Math.min(4, Math.floor(cores / 4)));
+  return Math.max(1, Math.min(6, cores - 1));
 }
 
 export function enginePool(flavor: EngineFlavor): Promise<Engine[]> {
@@ -40,8 +40,7 @@ function rebuild(flavor: EngineFlavor): Promise<Engine[]> {
   void old?.engines.then((engines) => engines.forEach((e) => e.terminate()), () => undefined);
   const cores = navigator.hardwareConcurrency ?? 2;
   const size = poolSize(cores);
-  const threads = Math.max(1, Math.min(4, Math.floor((cores - 1) / size)));
-  const entry = { flavor, engines: Promise.all(Array.from({ length: size }, () => Engine.create(flavor, { threads }))) };
+  const entry = { flavor, engines: Promise.all(Array.from({ length: size }, () => Engine.create(flavor, { threads: 1, hashMb: 16 }))) };
   pool = entry;
   entry.engines.catch(() => {
     if (pool === entry) pool = undefined;
