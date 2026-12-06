@@ -1,6 +1,14 @@
-# ChessAnalyzer
+# Plylens
 
-Client-only chess game review and analysis board. Stockfish runs in the browser; no backend.
+Chess game review and analysis board that runs entirely in your browser: [plylens.vkarach.com](https://plylens.vkarach.com/). Stockfish runs locally, there is no backend, and your games and evaluations stay on your device.
+
+## Features
+
+- Full game review: every move classified (brilliant, great, best, mistake, blunder and so on), per-side accuracy, an estimated "played like" rating, key moments and the opening name.
+- Free analysis board with live engine lines, variations and comments.
+- Import from chess.com and lichess by username or link, or paste a PGN or FEN.
+- Local library of reviewed games and cached engine evaluations (IndexedDB); the current game survives a reload.
+- Installable as an app, works offline after the first load.
 
 ## Develop
 
@@ -34,10 +42,9 @@ Static site at `https://plylens.vkarach.com/`, served by nginx on the deploy ser
 
 One-time setup:
 
-1. Create the GitHub repo `vkarach/plylens`, add it as `origin` and push.
-2. Add the secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (same values as the other projects).
-3. On the server run `deploy/bootstrap.sh`, copy `deploy/plylens.vkarach.com.conf` to `/etc/nginx/conf.d/`, then `sudo nginx -t && sudo systemctl reload nginx`.
-4. In Cloudflare add a proxied A record `plylens` pointing to the server IP.
+1. Add the repo secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`.
+2. On the server run `deploy/bootstrap.sh`, copy `deploy/plylens.vkarach.com.conf` to `/etc/nginx/conf.d/`, then `sudo nginx -t && sudo systemctl reload nginx`.
+3. In Cloudflare add a proxied A record `plylens` pointing to the server IP.
 
 Local production check: `npm run build -w app && npm run preview -w app` serves `http://localhost:5274/` with the isolation headers and the service worker.
 
