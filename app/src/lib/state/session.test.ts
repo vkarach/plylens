@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import lichess from '../game/fixtures/lichess.pgn?raw';
 import { parsePgn } from '../game/pgn';
+import { gameFromFenText } from '../import/text';
 import { mainline, mainlinePath, nodeAt, type Game } from '../game/tree';
 import type { Review, ReviewedMove } from '../review/runner';
 import { playSound } from '../sound/sound';
@@ -53,6 +54,13 @@ describe('load', () => {
     session.load(parsePgn(lichess)[0], { orientation: 'white' });
     expect(session.orientation).toBe('white');
     settings.lichessUser = '';
+  });
+
+  it('opens a bare position on the analysis tab and a game on the review tab', () => {
+    session.load(gameFromFenText('r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4'));
+    expect(session.tab).toBe('analysis');
+    session.load(parsePgn(lichess)[0]);
+    expect(session.tab).toBe('review');
   });
 
   it('clears the review of the previous game', () => {

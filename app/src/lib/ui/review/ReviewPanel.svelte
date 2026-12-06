@@ -39,7 +39,7 @@
       {#if session.reviewError}<p class="error">Review failed: {session.reviewError}</p>{/if}
     </div>
   {:else}
-    <p class="hint">Load a game to review it.</p>
+    <p class="hint">{session.game.headers.FEN ? 'This is a position, not a game. Play moves from it to review them, or use Analysis.' : 'Load a game to review it.'}</p>
   {/if}
 
   {#if hasMoves}<CoachLine />{/if}

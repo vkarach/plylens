@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/svelte';
 import { mainline } from '../../game/tree';
 import { parsePgn } from '../../game/pgn';
+import { gameFromFenText } from '../../import/text';
 import type { Review, ReviewedMove } from '../../review/runner';
 import { session } from '../../state/session.svelte';
 import ReviewPanel from './ReviewPanel.svelte';
@@ -101,6 +102,20 @@ describe('ReviewPanel', () => {
     session.review = { ...review(1, ['gone']), moves: [move('gone')] };
     const { getByRole } = render(ReviewPanel);
     expect(getByRole('button', { name: 'Re-run review' })).toBeTruthy();
+  });
+
+  it('explains that a bare position has no moves to review', () => {
+    session.load(gameFromFenText('r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4'));
+    const { getByText, queryByRole } = render(ReviewPanel);
+    expect(getByText(/position, not a game/)).toBeTruthy();
+    expect(queryByRole('button', { name: 'Start review' })).toBeNull();
+  });
+
+  it('reviews moves played from a position', () => {
+    session.load(gameFromFenText('r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4'));
+    session.play('h5f7');
+    const { getByRole } = render(ReviewPanel);
+    expect(getByRole('button', { name: 'Start review' })).toBeTruthy();
   });
 
   it('still lets a complete review be re-run', () => {

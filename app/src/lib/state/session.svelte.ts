@@ -83,6 +83,7 @@ export class Session {
     this.review = undefined;
     this.explored.clear();
     this.reviewError = undefined;
+    this.tab = !game.root.children.length && game.headers.FEN ? 'analysis' : 'review';
     this.path = opts.ply ? mainlinePath(game, opts.ply) : [];
     this.trail = this.path;
     this.orientation = opts.orientation ?? sideOf(game.headers, [settings.chesscomUser, settings.lichessUser]) ?? 'white';
