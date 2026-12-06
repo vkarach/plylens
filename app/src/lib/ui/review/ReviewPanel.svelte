@@ -35,7 +35,7 @@
   {:else if hasMoves}
     {@const done = session.reviewStatus === 'complete'}
     <div class="run">
-      <button type="button" class={done ? 'secondary rerun' : 'primary'} onclick={startReview}>{ACTION[session.reviewStatus]}</button>
+      <button type="button" class={done ? 'rerun' : 'primary'} onclick={startReview}>{ACTION[session.reviewStatus]}</button>
       {#if session.reviewError}<p class="error">Review failed: {session.reviewError}</p>{/if}
     </div>
   {:else}
@@ -66,6 +66,7 @@
   }
 
   .run {
+    flex-shrink: 0;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -89,8 +90,19 @@
     flex: 1;
   }
 
+  .run:has(.rerun) {
+    min-block-size: 0;
+  }
+
   .run > .rerun {
+    min-block-size: 1.5rem;
     margin-inline-start: auto;
+    padding: 0 0.5rem;
+    border: 0;
+    background: none;
+    color: var(--text-sub);
+    font-size: 0.85em;
+    text-decoration: underline;
   }
 
   .run > .secondary {

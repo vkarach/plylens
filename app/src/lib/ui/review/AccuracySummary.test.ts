@@ -39,6 +39,12 @@ describe('AccuracySummary rating', () => {
     expect(queryByLabelText(/played like/)).toBeNull();
   });
 
+  it('does not repeat the two ratings as an average', () => {
+    const { container } = setup('[WhiteElo "1800"]\n[BlackElo "1850"]\n\n1. e4 e5 *', [90, 70]);
+    expect(container.textContent).toContain('1800');
+    expect(container.textContent).not.toMatch(/avg|average/i);
+  });
+
   it('shows nothing without a review', () => {
     const game = parsePgn('1. e4 e5 *')[0];
     const { queryByLabelText } = render(AccuracySummary, { game });

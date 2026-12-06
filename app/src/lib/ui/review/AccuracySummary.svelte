@@ -9,8 +9,6 @@
   let { game, review, orientation = 'white' }: { game: Game; review?: Review; orientation?: Color } = $props();
 
   const sides = $derived<Color[]>(orientation === 'black' ? ['black', 'white'] : ['white', 'black']);
-  const elos = $derived((['white', 'black'] as Color[]).map((side) => Number(known(header(side, 'Elo')))).filter((n) => n > 0));
-  const avgElo = $derived(elos.length === 2 ? Math.round((elos[0] + elos[1]) / 2) : undefined);
   const finished = $derived(!!review && isComplete(review));
   const played = $derived(review ? splitBySide(review.moves, positionFromFen(game.root.fen).turn) : undefined);
   const header = (side: Color, key: string) => game.headers[`${side === 'white' ? 'White' : 'Black'}${key}`];
@@ -38,8 +36,6 @@
       {#if index === 0}<span class="result">{result ?? 'vs'}</span>{/if}
     {/each}
   </div>
-
-  {#if avgElo}<p class="avg">Avg rating {avgElo}</p>{/if}
 
   {#if review?.opening}
     <p class="opening"><span class="eco">{review.opening.eco}</span> {review.opening.name}</p>
@@ -136,12 +132,6 @@
     align-self: center;
     color: var(--text-sub);
     font-weight: 600;
-  }
-
-  .avg {
-    margin: 0;
-    color: var(--text-sub);
-    font-size: 0.9em;
   }
 
   .opening {

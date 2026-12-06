@@ -75,7 +75,7 @@
       type="button"
       class="play"
       class:on={playing}
-      aria-label="{playing ? 'Stop' : 'Play'} {label.toLowerCase()}"
+      aria-label="{playing ? 'Stop' : 'Play'} {key === 'best' ? 'the better line' : 'the line after this move'}"
       onclick={() => toggle(key, pv, after)}
     >
       {playing ? 'Stop' : 'Play'}
@@ -109,8 +109,8 @@
       {/if}
     </div>
     <p class="reason">{explanation.reason}</p>
-    {#if explanation.best}{@render line('best', 'Best line', explanation.best, false)}{/if}
-    {#if explanation.follow.length}{@render line('follow', 'What follows', explanation.follow, true)}{/if}
+    {#if explanation.best}{@render line('best', 'Instead', explanation.best, false)}{/if}
+    {#if explanation.follow.length}{@render line('follow', 'After this move', explanation.follow, true)}{/if}
   {:else}
     <p class="hint">{waiting}</p>
   {/if}
@@ -218,16 +218,22 @@
 
   .play,
   .back {
-    min-block-size: 1.75rem;
-    padding: 0.125rem 0.625rem;
-    border: 1px solid var(--accent-light);
-    border-radius: 6px;
+    min-block-size: 1.5rem;
+    padding: 0 0.5rem;
+    border: 0;
+    border-radius: 4px;
     background: none;
-    color: var(--text);
+    color: var(--accent-light);
     font: inherit;
+    font-size: 0.9em;
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
+  }
+
+  .back {
+    color: var(--text-sub);
+    text-decoration: underline;
   }
 
   @media (hover: hover) {
