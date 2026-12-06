@@ -2,6 +2,8 @@
 
 Chess game review and analysis board that runs entirely in your browser: [plylens.vkarach.com](https://plylens.vkarach.com/). Stockfish runs locally, there is no backend, and your games and evaluations stay on your device.
 
+![Plylens reviewing a game: every move gets a verdict badge and a short note](docs/media/brilliant.gif)
+
 ## Features
 
 - Full game review: every move classified (brilliant, great, best, mistake, blunder and so on), per-side accuracy, an estimated "played like" rating, key moments and the opening name.
