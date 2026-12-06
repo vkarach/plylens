@@ -128,7 +128,7 @@
 
   /* room for a verdict with both lines, so stepping between moves does not shift the move list */
   .ready {
-    min-block-size: 14rem;
+    min-block-size: 12.5rem;
   }
 
   .head {

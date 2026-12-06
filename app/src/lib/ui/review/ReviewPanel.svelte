@@ -33,9 +33,9 @@
       <button type="button" class="secondary" onclick={() => session.cancelReview()}>Cancel</button>
     </div>
   {:else if hasMoves}
-    {@const done = session.reviewStatus === 'complete'}
+    {@const quiet = session.reviewStatus === 'complete' || session.reviewStatus === 'stale'}
     <div class="run">
-      <button type="button" class={done ? 'rerun' : 'primary'} onclick={startReview}>{ACTION[session.reviewStatus]}</button>
+      <button type="button" class={quiet ? 'rerun' : 'primary'} onclick={startReview}>{ACTION[session.reviewStatus]}</button>
       {#if session.reviewError}<p class="error">Review failed: {session.reviewError}</p>{/if}
     </div>
   {:else}
@@ -60,6 +60,10 @@
     overscroll-behavior: contain;
   }
 
+  .review > :global(:not(.moves)) {
+    flex-shrink: 0;
+  }
+
   .review > :global(.moves) {
     flex: 1 0 16rem;
     margin-inline: -0.75rem;
@@ -71,7 +75,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem 0.75rem;
-    min-block-size: 2.5rem;
+    min-block-size: 2rem;
   }
 
   .run > span {
@@ -88,10 +92,6 @@
 
   .run > .primary {
     flex: 1;
-  }
-
-  .run:has(.rerun) {
-    min-block-size: 0;
   }
 
   .run > .rerun {

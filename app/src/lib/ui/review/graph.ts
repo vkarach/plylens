@@ -1,12 +1,11 @@
 import { mainline, type Game, type Path } from '../../game/tree';
-import type { Review } from '../../review/runner';
+import type { ReviewedMove } from '../../review/runner';
 import { moveNumber } from '../format';
 
-export function whiteWinSeries(game: Game, review: Review): number[] {
-  const byNode = new Map(review.moves.map((m) => [m.nodeId, m]));
+export function whiteWinSeries(game: Game, reviewed: (nodeId: string) => ReviewedMove | undefined): number[] {
   const series: number[] = [];
   for (const node of mainline(game)) {
-    const move = byNode.get(node.id);
+    const move = reviewed(node.id);
     if (!move) break;
     const white = moveNumber(node).white;
     if (!series.length) series.push(white ? move.winBefore : 100 - move.winBefore);

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { cubicOut } from 'svelte/easing';
+  import { Tween } from 'svelte/motion';
   import { BADGES } from '../../board/badges';
   import { mainline, mainlinePath, positionFromFen } from '../../game/tree';
   import type { Review } from '../../review/runner';
@@ -9,10 +12,35 @@
   let { review }: { review?: Review } = $props();
 
   const mine = $derived(session.orientation);
-  const series = $derived((review ? whiteWinSeries(session.game, review) : []).map((w) => (mine === 'white' ? w : 100 - w)));
+  const series = $derived((review ? whiteWinSeries(session.game, (id) => session.reviewed(id)) : []).map((w) => (mine === 'white' ? w : 100 - w)));
   const length = $derived(mainline(session.game).length);
   const plies = $derived(Math.max(length, 1));
-  const area = $derived(series.length ? `M0 100 ${series.map((w, i) => `L${i} ${100 - w}`).join(' ')} L${series.length - 1} 100Z` : '');
+  const duration = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280);
+  const span = new Tween(untrack(() => plies), { easing: cubicOut });
+  const reach = new Tween(untrack(() => Math.max(series.length - 1, 0)), { easing: cubicOut });
+  $effect(() => {
+    const to = plies;
+    untrack(() => void span.set(to, { duration: to < span.target ? 0 : duration() }));
+  });
+  $effect(() => {
+    const to = Math.max(series.length - 1, 0);
+    untrack(() => void reach.set(to, { duration: to < reach.target ? 0 : duration() }));
+  });
+  const width = $derived(Math.max(span.current, 1));
+  const points = $derived.by(() => {
+    const whole = Math.floor(reach.current);
+    const out = series.slice(0, whole + 1).map((w, i) => ({ x: (i / width) * 100, y: 100 - w }));
+    const frac = reach.current - whole;
+    if (frac > 0 && whole + 1 < series.length) {
+      const y = series[whole] + (series[whole + 1] - series[whole]) * frac;
+      out.push({ x: ((whole + frac) / width) * 100, y: 100 - y });
+    }
+    return out;
+  });
+  const lines = $derived(points.map((p) => `L${p.x} ${p.y}`).join(' '));
+  const edge = $derived(points.length ? points[points.length - 1].x : 0);
+  const area = $derived(points.length ? `M0 100 ${lines} L${edge} 100Z` : '');
+  const outline = $derived(points.length ? `M0 ${points[0].y} ${lines}` : '');
   const moments = $derived.by(() => {
     const keys = new Set(review?.keyMoments);
     const nodes = mainline(session.game);
@@ -30,13 +58,15 @@
 </script>
 
 <div class="graph">
-  <svg viewBox="0 0 {plies} 100" preserveAspectRatio="none" aria-hidden="true">
-    <rect class="black" width={plies} height="100" />
+  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <rect class="black" width={edge} height="100" />
     <path class="white" d={area} />
-    <line class="mid" x1="0" x2={plies} y1="50" y2="50" />
+    {#if edge < 99.9}<rect class="pending" x={edge} width={100 - edge} height="100" />{/if}
+    <path class="outline" d={outline} />
+    <line class="mid" x1="0" x2="100" y1="50" y2="50" />
   </svg>
   {#each moments as m (m.id)}
-    <span class="moment" style:--x={m.ply / plies} style:--y="{100 - m.win}%" style:--c={m.color}></span>
+    <span class="moment" style:--x={m.ply / width} style:--y="{100 - m.win}%" style:--c={m.color}></span>
   {/each}
   <input
     type="range"
@@ -53,11 +83,11 @@
   .graph {
     --thumb: 3px;
     position: relative;
-    block-size: 5rem;
+    block-size: 4rem;
     border: 1px solid var(--eval-edge);
     border-radius: 6px;
     overflow: clip;
-    background: var(--eval-black);
+    background: var(--bg-over);
   }
 
   svg {
@@ -73,6 +103,18 @@
 
   .white {
     fill: var(--eval-white);
+  }
+
+  .pending {
+    fill: var(--bg-over);
+  }
+
+  .outline {
+    fill: none;
+    stroke: var(--accent-light);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
   }
 
   .mid {
@@ -122,7 +164,7 @@
     -webkit-appearance: none;
     appearance: none;
     inline-size: var(--thumb);
-    block-size: 5rem;
+    block-size: 4rem;
     border: 0;
     background: var(--accent-light);
   }
@@ -135,7 +177,7 @@
 
   input::-moz-range-thumb {
     inline-size: var(--thumb);
-    block-size: 5rem;
+    block-size: 4rem;
     border: 0;
     border-radius: 0;
     background: var(--accent-light);

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import { mainline } from '../../game/tree';
 import { parsePgn } from '../../game/pgn';
 import { gameFromFenText } from '../../import/text';
@@ -88,7 +89,49 @@ describe('ReviewPanel', () => {
     session.review = { ...review(1), accuracy: { white: 79 } };
     const { getByLabelText } = render(ReviewPanel);
     expect(getByLabelText('Accuracy 79.0 percent').textContent).toBe('79.0');
-    expect(getByLabelText('No accuracy, no moves').textContent).toBe('-');
+    expect(getByLabelText('No accuracy yet').textContent).toBe('-');
+  });
+
+  it('draws an outline along the evaluation so a short review reads as a line, not a block', () => {
+    session.review = review(2);
+    const { container } = render(ReviewPanel);
+    expect(container.querySelector('.graph path.outline')).toBeTruthy();
+  });
+
+  it('extends the graph with moves explored after the review was made', async () => {
+    session.review = review(1);
+    const before = render(ReviewPanel);
+    const d = () => before.container.querySelector('.graph path.outline')!.getAttribute('d')!;
+    const points = d().split('L').length;
+    const second = mainline(session.game)[1].id;
+    session.addExplored({ ...move(second), winBefore: 48, winAfter: 40 });
+    await tick();
+    await vi.waitFor(() => expect(d().split('L').length).toBeGreaterThan(points));
+  });
+
+  it('leaves the part of the graph without an evaluation neutral instead of black', () => {
+    session.review = review(1);
+    const { container } = render(ReviewPanel);
+    expect(container.querySelector('.graph rect.black')!.getAttribute('width')).toBe('50');
+    expect(container.querySelector('.graph rect.pending')!.getAttribute('x')).toBe('50');
+  });
+
+  it('keeps the re-run action quiet for a stale review and a complete one', () => {
+    session.review = { ...review(1, ['gone']), moves: [move('gone')] };
+    const stale = render(ReviewPanel);
+    expect(stale.getByRole('button', { name: 'Re-run review' }).className).toContain('rerun');
+    cleanup();
+    session.review = review(2);
+    const done = render(ReviewPanel);
+    expect(done.getByRole('button', { name: 'Re-run review' }).className).toContain('rerun');
+  });
+
+  it('does not box a side without accuracy', () => {
+    session.load(parsePgn('1. f4 *')[0]);
+    session.review = { ...review(1), accuracy: { white: 79 } };
+    const { getByLabelText } = render(ReviewPanel);
+    expect(getByLabelText('No accuracy yet').classList.contains('none')).toBe(true);
+    expect(getByLabelText('Accuracy 79.0 percent').classList.contains('none')).toBe(false);
   });
 
   it('offers to resume a cancelled review and keeps its partial results', () => {

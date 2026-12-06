@@ -139,7 +139,7 @@ function reasonFor(move: ReviewedMove, bestSan: string, replySan: string, facts:
       );
     case 'book':
       return opening
-        ? pick([`A known opening move: ${opening}.`, `Still in theory: ${opening}.`, `Opening theory: ${opening}.`], seed)
+        ? pick([`A known opening move: ${opening}.`, `In theory: ${opening}.`,`Opening theory: ${opening}.`], seed)
         : pick(['A known opening move.', 'Still in opening theory.'], seed);
     case 'forced':
       return pick(['The only legal move.', 'No other legal move.'], seed);

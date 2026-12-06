@@ -25,7 +25,7 @@
         {#if review}
           {@const accuracy = review.accuracy[side]}
           {#if accuracy === undefined}
-            <span class="accuracy" aria-label="No accuracy, no moves">-</span>
+            <span class="accuracy none" aria-label="No accuracy yet" title="Opening book moves are not scored">-</span>
           {:else}
             <span class="accuracy" aria-label="Accuracy {accuracy.toFixed(1)} percent">{accuracy.toFixed(1)}</span>
           {/if}
@@ -120,6 +120,11 @@
   .black .accuracy {
     background: var(--bg-deep);
     color: var(--text);
+  }
+
+  .player .accuracy.none {
+    background: none;
+    color: var(--text-sub);
   }
 
   .played {
