@@ -215,14 +215,16 @@
             <textarea
               id={fieldId('paste')}
               bind:value={text}
+              placeholder="1. e4 e5 2. Nf3 Nc6 ..."
               spellcheck="false"
               autocomplete="off"
               aria-invalid={errors.paste ? 'true' : 'false'}
-              aria-describedby={errors.paste ? errorId('paste') : undefined}
+              aria-describedby={errors.paste ? `import-paste-hint ${errorId('paste')}` : 'import-paste-hint'}
               oninput={() => (errors.paste = undefined)}
             ></textarea>
+            <p id="import-paste-hint" class="hint">One game, several games, or a single position.</p>
             {@render error('paste')}
-            <button type="submit" class="primary">Import</button>
+            <button type="submit" class="primary" disabled={!text.trim()}>Import</button>
           </form>
         {:else if id === 'file'}
           <div class="form">
@@ -256,7 +258,7 @@
             />
             <p id="import-{id}-hint" class="hint">{site.hint}</p>
             {@render error(id)}
-            <button type="submit" class="primary" disabled={busy === id}>
+            <button type="submit" class="primary" disabled={busy === id} aria-busy={busy === id}>
               {#if busy === id}Loading...{:else}Load <span class="visually-hidden">{site.name}</span> games{/if}
             </button>
           </form>
@@ -288,16 +290,26 @@
   input[type='text'] {
     inline-size: 100%;
     padding: 0.5rem 0.625rem;
-    border: 1px solid var(--text-sub);
+    border: 1px solid var(--eval-edge);
     border-radius: 6px;
     background: var(--bg-deep);
     color: var(--text);
     font: inherit;
   }
 
+  textarea::placeholder {
+    color: color-mix(in oklab, var(--text) 55%, var(--bg-deep));
+  }
+
+  textarea:focus-visible,
+  input[type='text']:focus-visible {
+    border-color: var(--accent-light);
+    outline: 1px solid var(--accent-light);
+  }
+
   textarea {
     field-sizing: content;
-    min-block-size: 10lh;
+    min-block-size: 8lh;
     max-block-size: 24lh;
     resize: vertical;
     font-family: ui-monospace, monospace;
@@ -345,8 +357,12 @@
   }
 
   .primary:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .primary:disabled[aria-busy='true'] {
     cursor: progress;
-    opacity: 0.7;
   }
 
   .secondary {

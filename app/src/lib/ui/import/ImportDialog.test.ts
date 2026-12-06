@@ -32,12 +32,24 @@ afterEach(() => {
 describe('ImportDialog', () => {
   it('shows an import error on the field and leaves the app alone', async () => {
     const { getByRole, getByLabelText } = setup();
-    await fireEvent.click(getByRole('button', { name: 'Import' }));
     const field = getByLabelText('PGN or FEN');
+    await fireEvent.input(field, { target: { value: 'not a game' } });
+    await fireEvent.click(getByRole('button', { name: 'Import' }));
     expect(field.getAttribute('aria-invalid')).toBe('true');
-    expect(document.getElementById(field.getAttribute('aria-describedby')!)?.textContent).toBe('Paste a PGN or a FEN first.');
+    expect(document.getElementById('import-paste-error')).toBeTruthy();
+    expect(field.getAttribute('aria-describedby')).toContain('import-paste-error');
     expect(document.activeElement).toBe(field);
     expect(openImported).not.toHaveBeenCalled();
+  });
+
+  it('keeps Import disabled until something is pasted', async () => {
+    const { getByRole, getByLabelText } = setup();
+    const button = getByRole('button', { name: 'Import' }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    await fireEvent.input(getByLabelText('PGN or FEN'), { target: { value: '   ' } });
+    expect(button.disabled).toBe(true);
+    await fireEvent.input(getByLabelText('PGN or FEN'), { target: { value: '1. e4 *' } });
+    expect(button.disabled).toBe(false);
   });
 
   it('opens a single pasted game and closes', async () => {

@@ -62,12 +62,13 @@
 
   .tabs button {
     position: relative;
-    flex: 1 0 auto;
+    flex: 1 1 0;
+    min-inline-size: max-content;
     min-block-size: 2.75rem;
     padding-inline: 1rem;
     border: 0;
     background: none;
-    color: var(--text-sub);
+    color: color-mix(in oklab, var(--text) 72%, var(--panel));
     font: inherit;
     font-weight: 600;
     cursor: pointer;
