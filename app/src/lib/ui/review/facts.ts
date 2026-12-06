@@ -31,7 +31,8 @@ function chain(fen: string, first: string, rest: string[]): Chain {
     for (let i = 0; i < queue.length; i++) {
       const move = uciToMove(pos, queue[i]);
       if (!move || !('from' in move)) break;
-      const target = pos.board.get(move.to);
+      const found = pos.board.get(move.to);
+      const target = found && found.color !== pos.turn ? found : undefined;
       const isEp = pos.board.getRole(move.from) === 'pawn' && move.to === pos.epSquare;
       const gain = target ? VALUES[target.role] : isEp ? VALUES.pawn : 0;
       if (i > 0 && gain === 0) break;

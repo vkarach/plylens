@@ -64,6 +64,14 @@ describe('factsOf', () => {
     expect(facts.won).toBe(9);
   });
 
+  it('does not count castling as taking your own rook', () => {
+    const reply = factsOf(move({ replyPv: ['e8g8'] }), { fenBefore: '4k2r/8/8/8/8/8/8/4K3 w k - 0 1', uci: 'e1d1' });
+    expect(reply).toMatchObject({ lost: 0, won: 0 });
+    expect(reply.hung).toBeUndefined();
+    const own = factsOf(move({ replyPv: [] }), { fenBefore: '4k2r/8/8/8/8/8/8/4K3 b k - 0 1', uci: 'e8g8' });
+    expect(own).toMatchObject({ lost: 0, won: 0 });
+  });
+
   it('survives an unplayable line', () => {
     const facts = factsOf(move({ replyPv: ['zz'], bestPv: ['zz'] }), { fenBefore: '4k3/8/8/8/8/8/8/4K3 w - - 0 1', uci: 'e1d1' });
     expect(facts).toMatchObject({ lost: 0, won: 0, missed: 0 });
