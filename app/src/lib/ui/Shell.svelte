@@ -130,7 +130,7 @@
 <svelte:window {onkeydown} {onmousedown} onpointerdown={warmUp} onhashchange={followLink} />
 
 <main class="shell" class:playing bind:this={shell}>
-  <h1 class="visually-hidden">ChessAnalyzer</h1>
+  <h1 class="visually-hidden">Plylens</h1>
 
   {#if !session.concealed}<EvalBar score={evalScore} orientation={session.orientation} />{/if}
 

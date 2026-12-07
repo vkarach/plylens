@@ -7,7 +7,7 @@ afterEach(cleanup);
 describe('app shell', () => {
   it('renders the app name', () => {
     const { container } = render(App);
-    expect(container.textContent).toContain('ChessAnalyzer');
+    expect(container.textContent).toContain('Plylens');
   });
 
   it('renders the shell with board controls and an announced start position', () => {

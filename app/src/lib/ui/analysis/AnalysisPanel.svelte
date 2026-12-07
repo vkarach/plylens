@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { session } from '../../state/session.svelte';
   import EngineLines from './EngineLines.svelte';
   import { live } from './live.svelte';
@@ -30,7 +31,7 @@
     <div class="comment">
       <label for="{uid}-comment">Comment on {node.san}</label>
       {#key node.id}
-        <textarea id="{uid}-comment" value={node.comment} onchange={savecomment} placeholder="Add a note about this move"></textarea>
+        <textarea id="{uid}-comment" value={untrack(() => node.comment)} oninput={savecomment} placeholder="Add a note about this move"></textarea>
       {/key}
     </div>
   {/if}

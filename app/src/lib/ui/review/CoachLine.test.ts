@@ -54,13 +54,13 @@ describe('CoachLine', () => {
   it('plays a line on one click and stops it on the next', async () => {
     session.addExplored(mistake());
     const { getByRole, queryByRole } = render(CoachLine);
-    await fireEvent.click(getByRole('button', { name: 'Play the better line' }));
+    await fireEvent.click(getByRole('button', { name: 'Show the better line' }));
     expect(session.autoplaying).toBe(true);
-    expect(queryByRole('button', { name: 'Play the better line' })).toBeNull();
-    expect(getByRole('button', { name: 'Play the line after this move' })).toBeTruthy();
+    expect(queryByRole('button', { name: 'Show the better line' })).toBeNull();
+    expect(getByRole('button', { name: 'Show the line after this move' })).toBeTruthy();
     await fireEvent.click(getByRole('button', { name: 'Stop the better line' }));
     expect(session.autoplaying).toBe(false);
-    expect(getByRole('button', { name: 'Play the better line' })).toBeTruthy();
+    expect(getByRole('button', { name: 'Show the better line' })).toBeTruthy();
   });
 
   it('marks the move of the line that is currently shown', async () => {

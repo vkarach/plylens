@@ -80,6 +80,8 @@
     void session.node;
     const current = list.querySelector<HTMLElement>('[aria-current="step"]');
     if (!current) return;
+    // keeps Enter on a focused move from jumping back after the arrow keys
+    if (list.contains(document.activeElement)) current.focus({ preventScroll: true });
     const box = list.getBoundingClientRect();
     const item = current.getBoundingClientRect();
     if (item.top < box.top) list.scrollTop -= box.top - item.top;
@@ -90,11 +92,12 @@
 {#snippet move(cell: Cell, label: string)}
   {@const reviewed = session.reviewed(cell.node.id)}
   {@const current = cell.node.id === session.node.id}
+  {@const entry = !session.path.length && cell.node.id === session.game.root.children[0]?.id}
   <button
     type="button"
     class="move"
     aria-current={current ? 'step' : undefined}
-    tabindex={current ? 0 : -1}
+    tabindex={current || entry ? 0 : -1}
     data-path={cell.path.join(' ')}
     onclick={() => session.goTo(cell.path)}
   >

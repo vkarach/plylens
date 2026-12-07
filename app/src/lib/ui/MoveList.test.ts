@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/svelte';
+import { flushSync } from 'svelte';
 import { parsePgn } from '../game/pgn';
 import { session } from '../state/session.svelte';
 import MoveList from './MoveList.svelte';
@@ -72,5 +73,30 @@ describe('MoveList', () => {
     await fireEvent.click(getByRole('button', { name: 'Nf3' }));
     expect(getByRole('button', { name: 'Nf3' }).getAttribute('aria-current')).toBe('step');
     expect(session.node.san).toBe('Nf3');
+  });
+
+  it('is reachable by Tab at the start position', () => {
+    load('1. e4 e5 *');
+    const { getByRole } = render(MoveList);
+    expect(getByRole('button', { name: 'e4' }).tabIndex).toBe(0);
+    expect(getByRole('button', { name: 'e5' }).tabIndex).toBe(-1);
+  });
+
+  it('moves focus with the current move when it holds focus', () => {
+    load('1. e4 e5 2. Nf3 *');
+    const { getByRole } = render(MoveList);
+    getByRole('button', { name: 'e4' }).focus();
+    session.goTo([session.game.root.children[0].id]);
+    session.next();
+    flushSync();
+    expect(document.activeElement).toBe(getByRole('button', { name: 'e5' }));
+  });
+
+  it('leaves focus alone when it is elsewhere', () => {
+    load('1. e4 e5 *');
+    render(MoveList);
+    session.next();
+    flushSync();
+    expect(document.activeElement).toBe(document.body);
   });
 });

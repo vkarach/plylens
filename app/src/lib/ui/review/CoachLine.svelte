@@ -75,10 +75,10 @@
       type="button"
       class="play"
       class:on={playing}
-      aria-label="{playing ? 'Stop' : 'Play'} {key === 'best' ? 'the better line' : 'the line after this move'}"
+      aria-label="{playing ? 'Stop' : 'Show'} {key === 'best' ? 'the better line' : 'the line after this move'}"
       onclick={() => toggle(key, pv, after)}
     >
-      {playing ? 'Stop' : 'Play'}
+      {playing ? 'Stop' : 'Show'}
     </button>
     <ol class="pv" aria-labelledby="{uid}-{key}">
       {#each moves as m, i (i)}
