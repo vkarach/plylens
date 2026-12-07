@@ -12,6 +12,16 @@ html {
   line-height: 1.4;
 }
 
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--eval-edge) transparent;
+}
+
+::selection {
+  background: var(--selected);
+  color: var(--text);
+}
+
 body {
   margin: 0;
   min-block-size: 100dvh;
