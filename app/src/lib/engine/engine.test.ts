@@ -63,6 +63,33 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe('playing', () => {
+  it('sends options as UCI', async () => {
+    const engine = await Engine.create('lite-single');
+    engine.setOption('UCI_Elo', 2800);
+    expect(FakeWorker.last.posted).toContain('setoption name UCI_Elo value 2800');
+  });
+
+  it('returns the move the engine chose, not the top line', async () => {
+    const engine = await Engine.create('lite-single');
+    const best = engine.bestMove(START, { movetime: 100 });
+    await flush();
+    FakeWorker.last.emit('info depth 5 multipv 1 score cp 30 pv e2e4 e7e5');
+    FakeWorker.last.emit('bestmove g1f3 ponder g8f6');
+    expect(await best).toBe('g1f3');
+    expect(FakeWorker.last.posted).toContain('go movetime 100');
+  });
+
+  it('returns nothing once aborted', async () => {
+    const engine = await Engine.create('lite-single');
+    const abort = new AbortController();
+    const best = engine.bestMove(START, { movetime: 100, signal: abort.signal });
+    await flush();
+    abort.abort();
+    expect(await best).toBeUndefined();
+  });
+});
+
 describe('flavor', () => {
   it('picks the threaded lite build only when cross-origin isolated', () => {
     vi.stubGlobal('crossOriginIsolated', true);

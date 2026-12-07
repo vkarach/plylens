@@ -37,6 +37,7 @@ export class Engine {
   private terminated = false;
   private ready = false;
   private failure: Error | undefined;
+  private best: string | undefined;
   private waiters: { prefix: string; resolve: () => void; reject: (error: Error) => void }[] = [];
 
   private constructor(private readonly worker: Worker) {
@@ -88,6 +89,17 @@ export class Engine {
     this.send(`position fen ${fen}`);
     this.send(goCommand(opts));
     return done;
+  }
+
+  setOption(name: string, value: string | number | boolean): void {
+    this.send(`setoption name ${name} value ${value}`);
+  }
+
+  // a strength-limited engine may answer with a move other than its top line
+  async bestMove(fen: string, opts: { movetime: number; signal?: AbortSignal }): Promise<string | undefined> {
+    this.best = undefined;
+    await this.analyze(fen, { ...opts, multiPV: 1 });
+    return opts.signal?.aborted ? undefined : this.best;
   }
 
   async stop(): Promise<void> {
@@ -148,6 +160,7 @@ export class Engine {
     const job = this.job;
     if (!job) return;
     if (line.startsWith('bestmove')) {
+      this.best = line.split(' ')[1];
       this.finishJob();
       return;
     }
