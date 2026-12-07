@@ -19,7 +19,19 @@ describe('loadSettings', () => {
       pieceSet: 'cburnett',
       chesscomUser: '',
       lichessUser: '',
+      botRating: 1500,
+      botColor: 'random',
+      botClock: 'none',
+      botFrom: 'start',
+      botMode: 'plain',
     });
+  });
+
+  it('drops bot options outside the offered choices', () => {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ botRating: 1550, botColor: 'red', botClock: '1+0', botFrom: 'end', botMode: 'x' }));
+    expect(loadSettings()).toEqual(defaultSettings());
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ botRating: 2700, botClock: '3+2' }));
+    expect(loadSettings()).toMatchObject({ botRating: 2700, botClock: '3+2' });
   });
 
   it('keeps remembered usernames only when they look like usernames', () => {

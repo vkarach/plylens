@@ -9,6 +9,7 @@
   import { BADGES } from './badges';
   import PromotionPicker from './PromotionPicker.svelte';
   import { boardState, isPromotion, shapesFor, toUci, type Arrow, type BoardBadge, type PromotionRole } from './logic';
+  import { LETTER, pieceUrl } from './pieces';
 
   interface Props {
     fen: string;
@@ -39,12 +40,10 @@
   let pending: { from: string; to: string; color: Color } | undefined = $state();
   let reducedMotion = $state(false);
 
-  const LETTER: Record<string, string> = { king: 'K', queen: 'Q', rook: 'R', bishop: 'B', knight: 'N', pawn: 'P' };
-  const pieceUrl = (color: Color, role: string) =>
-    `${import.meta.env.BASE_URL}pieces/${pieceSet}/${color[0]}${LETTER[role]}.svg`;
+  const ROLES = Object.keys(LETTER) as (keyof typeof LETTER)[];
   const pieceVars = $derived(
     (['white', 'black'] as const)
-      .flatMap((c) => Object.keys(LETTER).map((r) => `--piece-${c}-${r}: url('${pieceUrl(c, r)}')`))
+      .flatMap((c) => ROLES.map((r) => `--piece-${c}-${r}: url('${pieceUrl(pieceSet, c, r)}')`))
       .join(';'),
   );
   const tint = $derived(badge && lastMove?.[1] === badge.square ? BADGES[badge.classification].color : undefined);
@@ -140,5 +139,5 @@
 </div>
 
 {#if pending}
-  <PromotionPicker color={pending.color} {pieceUrl} {onpick} />
+  <PromotionPicker color={pending.color} pieceUrl={(color, role) => pieceUrl(pieceSet, color, role)} {onpick} />
 {/if}

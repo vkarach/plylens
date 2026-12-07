@@ -86,7 +86,7 @@ export const explorer = new MoveExplorer(
   () => ({ depth: settings.reviewDepth, flavor: settings.flavor }),
 );
 
-export const exploring = () => session.tab === 'review' && session.reviewStatus !== 'running';
+export const exploring = () => !session.concealed && session.tab === 'review' && session.reviewStatus !== 'running';
 
 $effect.root(() => {
   $effect(() => explorer.follow(session.path, exploring()));

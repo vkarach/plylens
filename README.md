@@ -8,6 +8,7 @@ Chess game review and analysis board that runs entirely in your browser: [plylen
 
 - Full game review: every move classified (brilliant, great, best, mistake, blunder and so on), per-side accuracy, an estimated "played like" rating, key moments and the opening name.
 - Free analysis board with live engine lines, variations and comments.
+- Play against a bot from 600 to 3000: [Maia-3](https://github.com/CSSLab/maia-platform-frontend) by CSSLab for human-like play up to 2600, Stockfish above. Optional clock, take backs and hints.
 - Import from chess.com and lichess by username or link, or paste a PGN or FEN.
 - Local library of reviewed games and cached engine evaluations (IndexedDB); the current game survives a reload.
 - Installable as an app, works offline after the first load.

@@ -65,6 +65,11 @@
     <button type="button" aria-label="Clear board" title="Clear board (start an empty game)" onclick={() => session.clear()}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zm0 2 5 5h-5zM11 11h2v3h3v2h-3v3h-2v-3H8v-2h3z" /></svg>
     </button>
+    <button type="button" aria-label="Play bot" title="Play a bot" command="show-modal" commandfor={DIALOG.play}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path fill-rule="evenodd" d="M11 2h2v4h5a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5zM9 10.5a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5zm6 0a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5zM8.5 16v2h7v-2zM1.5 10H3v6H1.5zM21 10h1.5v6H21z" />
+      </svg>
+    </button>
     <button type="button" aria-label="Import game" title="Import game" command="show-modal" commandfor={DIALOG.import}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v9.2l3.3-3.3 1.4 1.4-5.7 5.7-5.7-5.7 1.4-1.4 3.3 3.3zM4 15h2v4h12v-4h2v6H4z" /></svg>
     </button>
@@ -112,6 +117,12 @@
     background: var(--panel);
     color: var(--text);
     cursor: pointer;
+  }
+
+  @media (width < 30rem) {
+    [role='separator'] {
+      display: none;
+    }
   }
 
   @media (pointer: coarse) {

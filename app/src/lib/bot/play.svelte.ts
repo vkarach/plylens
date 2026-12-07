@@ -79,11 +79,27 @@ export class BotPlay {
   }
 
   async start(options: PlayOptions): Promise<void> {
-    const { session, random } = this.deps;
+    const { session } = this.deps;
     const source = options.from === 'current' ? nodesOnPath(session.game, session.path) : undefined;
-    const game = gameFromFen(source?.[0].fen ?? INITIAL_FEN);
+    await this.begin(source?.[0].fen ?? INITIAL_FEN, source?.slice(1).map((node) => node.uci) ?? [], options);
+  }
+
+  async rematch(): Promise<void> {
+    if (this.state !== 'over' || !this.game) return;
+    const [root, ...opening] = nodesOnPath(this.game, this.end.slice(0, this.startPly));
+    await this.begin(root.fen, opening.map((node) => node.uci), {
+      rating: this.rating,
+      color: opponent(this.color),
+      clock: this.clock?.spec ?? null,
+      mode: this.mode,
+    });
+  }
+
+  private async begin(fen: string, moves: string[], options: Omit<PlayOptions, 'from'>): Promise<void> {
+    const { random } = this.deps;
+    const game = gameFromFen(fen);
     let end: Path = [];
-    for (const node of source?.slice(1) ?? []) end = addMove(game, end, node.uci);
+    for (const uci of moves) end = addMove(game, end, uci);
     if (outcomeOf(game, end)) return;
 
     this.stop();

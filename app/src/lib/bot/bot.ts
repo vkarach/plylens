@@ -25,7 +25,18 @@ const backends: BotBackends = {
   stockfish: () => Engine.create(defaultFlavor(), { threads: 1, hashMb: 32 }),
 };
 
-export const botName = (rating: number): string => `${rating < STOCKFISH_FROM ? 'Maia' : 'Stockfish'} ${rating}`;
+export const botKind = (rating: number) => (rating < STOCKFISH_FROM ? 'maia' : 'stockfish');
+
+export const botName = (rating: number): string => `${botKind(rating) === 'maia' ? 'Maia' : 'Stockfish'} ${rating}`;
+
+export const LEVELS = [
+  { name: 'Beginner', from: MIN_RATING, pick: 800 },
+  { name: 'Intermediate', from: 1200, pick: 1500 },
+  { name: 'Advanced', from: 1800, pick: 2100 },
+  { name: 'Master', from: 2400, pick: 2600 },
+] as const;
+
+export const levelOf = (rating: number) => LEVELS.findLast((level) => rating >= level.from) ?? LEVELS[0];
 
 export async function createBot(rating: number, onProgress: (fraction: number) => void, deps: BotBackends = backends): Promise<Bot> {
   if (rating < STOCKFISH_FROM) {

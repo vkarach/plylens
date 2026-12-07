@@ -5,6 +5,18 @@ export interface ClockSpec {
   incrementMs: number;
 }
 
+const minutes = (base: number, increment: number): ClockSpec => ({ baseMs: base * 60_000, incrementMs: increment * 1000 });
+
+export const CLOCK_PRESETS = {
+  none: null,
+  '3+2': minutes(3, 2),
+  '5+3': minutes(5, 3),
+  '10+0': minutes(10, 0),
+  '15+10': minutes(15, 10),
+} satisfies Record<string, ClockSpec | null>;
+
+export type ClockPreset = keyof typeof CLOCK_PRESETS;
+
 export interface ClockSnapshot {
   white: number;
   black: number;

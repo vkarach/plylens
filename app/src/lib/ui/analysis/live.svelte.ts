@@ -109,7 +109,7 @@ if (typeof document !== 'undefined') {
 
 $effect.root(() => {
   $effect(() => live.setPaused(session.reviewProgress !== undefined));
-  $effect(() => live.setVisible(pageVisible && session.tab === 'analysis'));
+  $effect(() => live.setVisible(pageVisible && session.tab === 'analysis' && !session.concealed));
   $effect(() => {
     void settings.flavor;
     void settings.analysisLines;

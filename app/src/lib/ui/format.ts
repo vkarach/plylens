@@ -1,3 +1,4 @@
+import type { Outcome } from '../bot/outcome';
 import type { GameSummary } from '../game/pgn';
 import type { GameNode } from '../game/tree';
 import type { Classification } from '../review/classify';
@@ -32,6 +33,26 @@ export function describeMove(node: Pick<GameNode, 'fen' | 'san'>, classification
 
 export function formatPlayer(name: string, elo?: number): string {
   return elo === undefined ? name : `${name} (${elo})`;
+}
+
+export function formatClock(ms: number): string {
+  const tenths = ms < 10_000;
+  const total = tenths ? Math.ceil(ms / 100) / 10 : Math.ceil(ms / 1000);
+  const seconds = (total % 60).toFixed(tenths ? 1 : 0).padStart(tenths ? 4 : 2, '0');
+  return `${Math.floor(total / 60)}:${seconds}`;
+}
+
+const PREPOSITION: Record<string, string> = { time: 'on' };
+
+export function outcomeParts({ result, reason }: Outcome, wins: Outcome['result']) {
+  const how = `${PREPOSITION[reason] ?? 'by'} ${reason}`;
+  if (result === '1/2-1/2') return { title: 'Draw', how };
+  return { title: result === wins ? 'You won' : 'You lost', how };
+}
+
+export function formatOutcome(outcome: Outcome, wins: Outcome['result']): string {
+  const { title, how } = outcomeParts(outcome, wins);
+  return `${title} ${how}`;
 }
 
 const DAY = 86_400;

@@ -41,6 +41,26 @@ async function move(uci: string) {
   await flush();
 }
 
+describe('rematch', () => {
+  it('swaps colours and repeats the strength, clock, mode and opening position', async () => {
+    const [game] = parsePgn('1. d4 d5 *');
+    session.load(game);
+    session.last();
+    await play.start({ ...OPTIONS, rating: 800, clock: { baseMs: 60_000, incrementMs: 0 }, from: 'current', mode: 'hints' });
+    replies = ['e7e6'];
+    await move('c2c4');
+    play.resign();
+    replies = ['c2c4'];
+    await play.rematch();
+    await flush();
+    const { state, color, rating, mode, takeBacks } = play;
+    expect({ state, color, rating, mode, takeBacks }).toEqual({ state: 'playing', color: 'black', rating: 800, mode: 'hints', takeBacks: 0 });
+    expect(sans()).toEqual(['d4', 'd5', 'c4']);
+    expect(session.game.headers).toMatchObject({ White: 'Maia 800', Black: 'You', Result: '*' });
+    expect(play.times?.black).toBe(60_000);
+  });
+});
+
 describe('starting', () => {
   it('names the players and lets white move first', async () => {
     await play.start(OPTIONS);

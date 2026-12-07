@@ -20,6 +20,14 @@
   import ImportDialog from './import/ImportDialog.svelte';
   import Library from './library/Library.svelte';
   import SettingsDialog from './settings/SettingsDialog.svelte';
+  import PlayDialog from './play/PlayDialog.svelte';
+  import PlayActions from './play/PlayActions.svelte';
+  import PlayHeader from './play/PlayHeader.svelte';
+  import PlayerBar from './play/PlayerBar.svelte';
+  import ResultCard from './play/ResultCard.svelte';
+  import { opponent } from '../bot/outcome';
+  import MoveList from './MoveList.svelte';
+  import { botPlay } from '../bot/current';
   import { applyDeepLink } from '../deeplink-intake';
   import { onMount } from 'svelte';
 
@@ -36,6 +44,7 @@
   );
   const liveTop = $derived(session.tab === 'analysis' && live.enabled && live.fen === node.fen ? live.lines[0] : undefined);
   const arrows = $derived.by<Arrow[]>(() => {
+    if (session.concealed) return [];
     if (session.tab === 'analysis') {
       const best = liveTop?.pv[0];
       return best ? [{ from: best.slice(0, 2), to: best.slice(2, 4), brush: 'best' }] : [];
@@ -45,7 +54,7 @@
   const evalPending = $derived(session.tab === 'analysis' ? live.running : explorer.covers(session.path, exploring()));
   let heldScore: PositionScore | undefined;
   // keep the previous score on screen until the new position's first result instead of snapping to even
-  const evalScore = $derived.by(() => (heldScore = liveTop?.score ?? reviewed?.scoreAfter ?? (evalPending ? heldScore : undefined)));
+  const evalScore = $derived.by(() => (heldScore = session.concealed ? undefined : (liveTop?.score ?? reviewed?.scoreAfter ?? (evalPending ? heldScore : undefined))));
   const announcement = $derived(node.san ? describeMove(node, reviewed?.classification) : 'Start position');
 
   const ACTIONS: Record<Shortcut, () => void> = {
@@ -69,14 +78,25 @@
   function onkeydown(event: KeyboardEvent) {
     warmUp();
     if (event.defaultPrevented) return;
-    const shortcut = shortcutFor(event, session.tab === 'analysis');
+    const shortcut = shortcutFor(event, session.tab === 'analysis' && !session.concealed);
     if (!shortcut) return;
     event.preventDefault();
     ACTIONS[shortcut]();
   }
 
   const autoReviewer = new AutoReviewer(session, startReview);
-  $effect(() => autoReviewer.check(settings.autoReview));
+  // a game played with hints needs its review even when automatic review is off
+  $effect(() => autoReviewer.check(!session.concealed && (settings.autoReview || (botPlay.active && botPlay.hints))));
+
+  $effect(() => botPlay.sync());
+  $effect(() => {
+    if (botPlay.state !== 'playing') return;
+    const timer = setInterval(() => botPlay.tick(), 100);
+    return () => clearInterval(timer);
+  });
+
+  const move = (uci: string) => (botPlay.active ? botPlay.userMove(uci) : session.play(uci));
+  const playing = $derived(botPlay.state !== 'idle');
 
   onMount(() => {
     applyDeepLink(location.hash);
@@ -92,22 +112,28 @@
 
 <svelte:window {onkeydown} {onmousedown} onpointerdown={warmUp} onhashchange={() => applyDeepLink(location.hash)} />
 
-<main class="shell" bind:this={shell}>
+<main class="shell" class:playing bind:this={shell}>
   <h1 class="visually-hidden">ChessAnalyzer</h1>
 
-  <EvalBar score={evalScore} orientation={session.orientation} />
+  {#if !session.concealed}<EvalBar score={evalScore} orientation={session.orientation} />{/if}
+
+  {#if playing}
+    <div class="top-player"><PlayerBar side={opponent(session.orientation)} fen={node.fen} /></div>
+    <div class="bottom-player"><PlayerBar side={session.orientation} fen={node.fen} /></div>
+  {/if}
 
   <div class="board">
+    {#if playing}<ResultCard />{/if}
     <Board
       fen={node.fen}
       orientation={session.orientation}
       {lastMove}
-      movable={true}
+      movable={!botPlay.active || botPlay.canMove}
       {arrows}
       {badge}
       pieceSet={settings.pieceSet}
       animationMs={settings.animationMs}
-      onmove={(uci) => session.play(uci)}
+      onmove={move}
     />
   </div>
 
@@ -116,13 +142,19 @@
   </div>
 
   <section class="panel" aria-label="Game panel">
-    <Tabs tabs={TABS} bind:selected={session.tab} label="Panel mode" idPrefix="panel">
-      {#snippet panel(id: Tab)}
-        <div class="panel-body">
-          {#if id === 'review'}<ReviewPanel />{:else}<AnalysisPanel />{/if}
-        </div>
-      {/snippet}
-    </Tabs>
+    {#if playing}<PlayHeader />{/if}
+    {#if session.concealed}
+      <div class="panel-body"><MoveList /></div>
+    {:else}
+      <Tabs tabs={TABS} bind:selected={session.tab} label="Panel mode" idPrefix="panel">
+        {#snippet panel(id: Tab)}
+          <div class="panel-body">
+            {#if id === 'review'}<ReviewPanel />{:else}<AnalysisPanel />{/if}
+          </div>
+        {/snippet}
+      </Tabs>
+    {/if}
+    {#if playing}<PlayActions />{/if}
   </section>
 
   <p class="visually-hidden" role="status">{announcement}</p>
@@ -131,6 +163,7 @@
 <ImportDialog />
 <Library />
 <SettingsDialog />
+<PlayDialog />
 
 <style>
   .shell {
@@ -146,8 +179,31 @@
     padding: 1rem;
   }
 
+  .playing {
+    grid-template-areas:
+      '. top panel'
+      'eval board panel'
+      '. bottom panel'
+      'evaltext controls panel';
+    grid-template-columns: 2.25rem minmax(16rem, calc(100dvh - 14rem)) minmax(18rem, 26rem);
+    grid-template-rows: auto;
+  }
+
+  .top-player {
+    grid-area: top;
+  }
+
+  .bottom-player {
+    grid-area: bottom;
+  }
+
   .board {
+    position: relative;
     grid-area: board;
+  }
+
+  .panel > :global(.panels) {
+    overflow: auto;
   }
 
   .controls {
@@ -185,6 +241,16 @@
       grid-template-columns: 2rem minmax(0, min(100%, calc(100dvh - 9rem)));
       gap: 0.5rem;
       padding: 0.5rem;
+    }
+
+    .playing {
+      grid-template-areas:
+        '. top'
+        'eval board'
+        '. bottom'
+        'evaltext controls'
+        'panel panel';
+      grid-template-columns: 2rem minmax(0, min(100%, calc(100dvh - 15rem)));
     }
 
     .panel {

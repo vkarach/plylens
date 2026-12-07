@@ -1,3 +1,6 @@
+import { MAX_RATING, MIN_RATING, RATING_STEP } from '../bot/bot';
+import { CLOCK_PRESETS, type ClockPreset } from '../bot/clock';
+import type { PlayOptions } from '../bot/play.svelte';
 import { defaultFlavor, type EngineFlavor } from '../engine/flavor';
 import { USERNAME } from '../import/types';
 import { setVolume } from '../sound/sound';
@@ -16,6 +19,11 @@ export interface Settings {
   pieceSet: 'cburnett';
   chesscomUser: string;
   lichessUser: string;
+  botRating: number;
+  botColor: PlayOptions['color'];
+  botClock: ClockPreset;
+  botFrom: PlayOptions['from'];
+  botMode: PlayOptions['mode'];
 }
 
 export function defaultSettings(): Settings {
@@ -31,6 +39,11 @@ export function defaultSettings(): Settings {
     pieceSet: 'cburnett',
     chesscomUser: '',
     lichessUser: '',
+    botRating: 1500,
+    botColor: 'random',
+    botClock: 'none',
+    botFrom: 'start',
+    botMode: 'plain',
   };
 }
 
@@ -51,6 +64,11 @@ const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   pieceSet: (v) => v === 'cburnett',
   chesscomUser: username,
   lichessUser: username,
+  botRating: (v) => inRange(MIN_RATING, MAX_RATING)(v) && (v as number) % RATING_STEP === 0,
+  botColor: (v) => v === 'white' || v === 'black' || v === 'random',
+  botClock: (v) => typeof v === 'string' && Object.hasOwn(CLOCK_PRESETS, v),
+  botFrom: (v) => v === 'start' || v === 'current',
+  botMode: (v) => v === 'plain' || v === 'hints',
 };
 
 function readStored(): Record<string, unknown> {
