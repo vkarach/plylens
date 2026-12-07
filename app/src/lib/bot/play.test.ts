@@ -241,6 +241,33 @@ describe('restoring', () => {
     expect(sans()).toEqual(['d4', 'Nc6']);
     expect(play.takeBacks).toBe(1);
     expect(play.times?.white).toBe(50_000);
+    expect(play.paused).toBe(true);
+    expect(play.canMove).toBe(false);
+    time = 900_000;
+    play.resume();
+    time = 905_000;
+    play.tick();
+    expect(play.times?.white).toBe(45_000);
+    expect(play.canMove).toBe(true);
+  });
+
+  it('keeps a restored bot turn waiting until resumed', async () => {
+    hold = true;
+    await play.start({ ...OPTIONS, clock: { baseMs: 60_000, incrementMs: 0 } });
+    play.userMove('e2e4');
+    const snapshot = play.snapshot()!;
+    await play.restore(snapshot);
+    expect(held).toHaveLength(1);
+    play.resume();
+    held[1]('e7e5');
+    await flush();
+    expect(sans()).toEqual(['e4', 'e5']);
+  });
+
+  it('does not pause a restored game without a clock', async () => {
+    await play.start(OPTIONS);
+    await play.restore(play.snapshot()!);
+    expect(play.paused).toBe(false);
     expect(play.canMove).toBe(true);
   });
 

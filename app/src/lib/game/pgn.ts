@@ -23,6 +23,7 @@ export interface GameSummary {
   date?: string;
   event?: string;
   timeControl?: string;
+  takeBacks?: number;
   plies: number;
 }
 
@@ -125,6 +126,7 @@ export function summarize(game: Game): GameSummary {
     date: known(h.Date ?? h.UTCDate),
     event: known(h.Event),
     timeControl: known(h.TimeControl),
+    takeBacks: optionalNumber(h.PlylensTakeBacks),
   };
   for (const [key, value] of Object.entries(optional)) {
     if (value !== undefined) Object.assign(summary, { [key]: value });

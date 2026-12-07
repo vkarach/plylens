@@ -14,6 +14,7 @@
     chesscom: 'chess.com',
     lichess: 'lichess',
     link: 'Link',
+    bot: 'Bot',
   };
 
   let modal: Modal;

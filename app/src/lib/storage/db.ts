@@ -5,7 +5,7 @@ import type { GameSummary } from '../game/pgn';
 import { toEpd } from '../openings/epd';
 import type { SideStat } from '../review/rating';
 
-export type GameSource = 'pgn' | 'fen' | 'chesscom' | 'lichess' | 'link';
+export type GameSource = 'pgn' | 'fen' | 'chesscom' | 'lichess' | 'link' | 'bot';
 
 export interface StoredGame {
   id: string;

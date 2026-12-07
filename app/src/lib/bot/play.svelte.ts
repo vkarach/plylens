@@ -46,6 +46,7 @@ export class BotPlay {
   mode: PlayOptions['mode'] = $state('plain');
   hints = $state(false);
   takeBacks = $state(0);
+  paused = $state(false);
   progress = $state(0);
   error: string | undefined = $state();
   outcome: Outcome | undefined = $state.raw();
@@ -70,11 +71,11 @@ export class BotPlay {
 
   get canMove(): boolean {
     const { path } = this.deps.session;
-    return this.state === 'playing' && this.turn === this.color && path.length === this.end.length && path.every((id, i) => id === this.end[i]);
+    return this.state === 'playing' && !this.paused && this.turn === this.color && path.length === this.end.length && path.every((id, i) => id === this.end[i]);
   }
 
   get canTakeBack(): boolean {
-    return this.state === 'playing' && this.takeBackLength() !== undefined;
+    return this.state === 'playing' && !this.paused && this.takeBackLength() !== undefined;
   }
 
   async start(options: PlayOptions): Promise<void> {
@@ -91,6 +92,7 @@ export class BotPlay {
     this.mode = options.mode;
     this.hints = options.mode === 'hints';
     this.takeBacks = 0;
+    this.paused = false;
     this.clock = options.clock ? new Clock(options.clock) : undefined;
     game.headers = this.headers(game.root.fen, options.clock);
     this.open(game, end, end.length);
@@ -108,6 +110,7 @@ export class BotPlay {
     this.mode = snapshot.mode;
     this.hints = snapshot.hints;
     this.takeBacks = snapshot.takeBacks;
+    this.paused = !!snapshot.clock;
     this.clock = snapshot.clock ? new Clock(snapshot.clock, snapshot.times) : undefined;
     this.open(game, end, snapshot.startPly);
     await this.connect();
@@ -139,6 +142,12 @@ export class BotPlay {
     if (this.state === 'failed') await this.connect();
   }
 
+  resume(): void {
+    if (this.state !== 'playing' || !this.paused || !this.onBoard()) return;
+    this.paused = false;
+    this.run();
+  }
+
   userMove(uci: string): void {
     if (!this.canMove || !this.onBoard() || this.flagged()) return;
     this.apply(uci);
@@ -146,7 +155,7 @@ export class BotPlay {
 
   takeBack(): void {
     const length = this.takeBackLength();
-    if (this.state !== 'playing' || length === undefined || !this.onBoard() || this.flagged()) return;
+    if (this.state !== 'playing' || this.paused || length === undefined || !this.onBoard() || this.flagged()) return;
     this.thinking?.abort();
     const { session, now } = this.deps;
     const kept = this.end.slice(0, length);
@@ -219,6 +228,10 @@ export class BotPlay {
     }
     if (!this.onBoard()) return;
     this.state = 'playing';
+    if (!this.paused) this.run();
+  }
+
+  private run(): void {
     this.clock?.start(this.turnAt(this.end.length), this.deps.now());
     if (this.turn !== this.color) void this.reply();
   }

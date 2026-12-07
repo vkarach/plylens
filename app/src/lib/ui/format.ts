@@ -53,6 +53,7 @@ export function formatGameMeta(summary: GameSummary): string {
     summary.timeControl && formatTimeControl(summary.timeControl),
     `${moves} ${moves === 1 ? 'move' : 'moves'}`,
     summary.event,
+    summary.takeBacks && `${summary.takeBacks} ${summary.takeBacks === 1 ? 'take back' : 'take backs'}`,
   ]
     .filter(Boolean)
     .join(' / ');
