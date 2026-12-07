@@ -8,8 +8,11 @@ export type LiveEngine = Pick<Engine, 'analyze'>;
 
 const DEBOUNCE_MS = 80;
 
+class Switch {
+  engineOn = $state(false);
+}
+
 export class LiveAnalysis {
-  enabled = $state(false);
   paused = $state(false);
   fen = $state('');
   lines: EngineLine[] = $state([]);
@@ -25,10 +28,15 @@ export class LiveAnalysis {
   constructor(
     private readonly engine: () => Promise<LiveEngine>,
     private readonly multiPV: () => number,
+    private readonly memory: { engineOn: boolean } = new Switch(),
   ) {}
 
+  get enabled(): boolean {
+    return this.memory.engineOn;
+  }
+
   toggle(): void {
-    this.enabled = !this.enabled;
+    this.memory.engineOn = !this.memory.engineOn;
     if (this.enabled) return this.schedule();
     this.halt();
   }
@@ -100,6 +108,7 @@ export class LiveAnalysis {
 export const live = new LiveAnalysis(
   () => sharedEngine(settings.flavor),
   () => settings.analysisLines,
+  settings,
 );
 
 let pageVisible = $state(typeof document === 'undefined' || document.visibilityState === 'visible');

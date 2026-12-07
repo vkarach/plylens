@@ -6,7 +6,7 @@ import { mainline, positionFromFen, type Color, type Game, type GameNode } from 
 import { openingOf, type Opening } from '../openings/lookup';
 import { evalKey, getEval, putEval } from '../storage/db';
 import { CLASSIFICATIONS, classifyMove, type Classification } from './classify';
-import { gameAccuracy, moveAccuracy, winPercent, type PositionScore } from './math';
+import { finalScore, gameAccuracy, moveAccuracy, winPercent, type PositionScore } from './math';
 
 export const REVIEW_DEPTH = 16;
 export const REVIEW_MULTIPV = 2;
@@ -63,8 +63,8 @@ function legalCount(pos: Chess): number {
 }
 
 function terminal(pos: Chess): PositionEval {
-  if (pos.isCheck()) return { lines: [], whiteWin: pos.turn === 'white' ? 0 : 100, score: { mated: pos.turn } };
-  return { lines: [], whiteWin: 50, score: { cp: 0 } };
+  const score = finalScore(pos);
+  return { lines: [], whiteWin: winPercent(score), score };
 }
 
 export async function evaluatePosition(fen: string, engine: ReviewEngine, opts: ReviewOptions, signal?: AbortSignal): Promise<PositionEval> {

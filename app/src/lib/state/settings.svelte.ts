@@ -12,6 +12,7 @@ export interface Settings {
   reviewDepth: number;
   autoReview: boolean;
   analysisLines: number;
+  engineOn: boolean;
   volume: number;
   muted: boolean;
   animationMs: number;
@@ -32,6 +33,7 @@ export function defaultSettings(): Settings {
     reviewDepth: 16,
     autoReview: true,
     analysisLines: 3,
+    engineOn: true,
     volume: 0.7,
     muted: false,
     animationMs: 200,
@@ -57,6 +59,7 @@ const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   reviewDepth: inRange(8, 30),
   autoReview: (v) => typeof v === 'boolean',
   analysisLines: inRange(1, 5),
+  engineOn: (v) => typeof v === 'boolean',
   volume: inRange(0, 1),
   muted: (v) => typeof v === 'boolean',
   animationMs: inRange(0, 1000),

@@ -1,9 +1,14 @@
+import type { Chess } from 'chessops/chess';
 import type { Color } from '../game/tree';
 import type { Score } from '../engine/uci';
 
 export type PositionScore = Score | { mated: Color };
 
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
+
+export function finalScore(pos: Chess): PositionScore {
+  return pos.isCheck() ? { mated: pos.turn } : { cp: 0 };
+}
 
 export function winPercent(score: PositionScore): number {
   if ('mated' in score) return score.mated === 'white' ? 0 : 100;

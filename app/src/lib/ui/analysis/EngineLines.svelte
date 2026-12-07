@@ -1,16 +1,24 @@
 <script lang="ts">
+  import { positionFromFen } from '../../game/tree';
   import { session } from '../../state/session.svelte';
   import { settings } from '../../state/settings.svelte';
   import { formatScore } from '../format';
   import { live } from './live.svelte';
   import { pvMoves } from './pv';
 
+  const over = $derived.by(() => {
+    const pos = positionFromFen(session.node.fen);
+    if (pos.hasDests()) return undefined;
+    return pos.isCheck() ? 'Checkmate.' : 'Stalemate.';
+  });
   const fresh = $derived(live.fen === session.node.fen);
   const rows = $derived(fresh ? live.lines.map((line) => ({ line, moves: pvMoves(live.fen, line.pv) })) : []);
 </script>
 
 <div class="lines" style:--lines={settings.analysisLines}>
-  {#if live.error}
+  {#if over}
+    <p class="note">{over}</p>
+  {:else if live.error}
     <p class="note">Engine failed to start: {live.error}</p>
   {:else if live.paused}
     <p class="note">Paused while the review runs.</p>

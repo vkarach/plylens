@@ -12,6 +12,7 @@ describe('loadSettings', () => {
       reviewDepth: 16,
       autoReview: true,
       analysisLines: 3,
+      engineOn: true,
       volume: 0.7,
       muted: false,
       animationMs: 200,

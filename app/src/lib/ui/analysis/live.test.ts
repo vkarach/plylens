@@ -38,6 +38,20 @@ afterEach(() => {
 });
 
 describe('live analysis', () => {
+  it('searches at once when the engine was left on', async () => {
+    live = new LiveAnalysis(() => Promise.resolve(fake.engine), () => 3, { engineOn: true });
+    live.follow(A);
+    await settle();
+    expect(fake.calls).toHaveLength(1);
+  });
+
+  it('remembers the switch', () => {
+    const memory = { engineOn: true };
+    live = new LiveAnalysis(() => Promise.resolve(fake.engine), () => 3, memory);
+    live.toggle();
+    expect(memory.engineOn).toBe(false);
+  });
+
   it('analyzes the followed position with multiPV 3 and infinite search', async () => {
     live.follow(A);
     live.toggle();
