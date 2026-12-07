@@ -14,8 +14,8 @@
   import Modal from '../Modal.svelte';
   import Tabs from '../Tabs.svelte';
 
-  type Source = 'paste' | 'file' | Site;
   type Site = 'chesscom' | 'lichess';
+  type Source = 'paste' | 'file' | Site;
 
   const TABS: { id: Source; label: string }[] = [
     { id: 'paste', label: 'Paste' },
@@ -228,16 +228,22 @@
           </form>
         {:else if id === 'file'}
           <div class="form">
-            <label for={fieldId('file')}>PGN file</label>
-            <input
-              id={fieldId('file')}
-              type="file"
-              accept=".pgn,.txt,application/x-chess-pgn,application/vnd.chess-pgn,text/plain"
-              aria-invalid={errors.file ? 'true' : 'false'}
-              aria-describedby={errors.file ? `import-file-hint ${errorId('file')}` : 'import-file-hint'}
-              onchange={onfilechange}
-            />
-            <p id="import-file-hint" class="hint">Or drop a PGN file anywhere on the window.</p>
+            <label class="zone" class:over={dragging}>
+              <svg class="zone-icon" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+              </svg>
+              <span class="zone-title">Choose a PGN file</span>
+              <span id="import-file-hint" class="hint">or drop it anywhere on the window</span>
+              <input
+                id={fieldId('file')}
+                class="visually-hidden"
+                type="file"
+                accept=".pgn,.txt,application/x-chess-pgn,application/vnd.chess-pgn,text/plain"
+                aria-invalid={errors.file ? 'true' : 'false'}
+                aria-describedby={errors.file ? `import-file-hint ${errorId('file')}` : 'import-file-hint'}
+                onchange={onfilechange}
+              />
+            </label>
             {@render error('file')}
           </div>
         {:else}
@@ -280,6 +286,7 @@
     align-items: start;
     gap: 0.5rem;
     padding-block-start: 1rem;
+    block-size: 13rem;
   }
 
   label {
@@ -308,17 +315,56 @@
   }
 
   textarea {
-    field-sizing: content;
-    min-block-size: 8lh;
-    max-block-size: 24lh;
-    resize: vertical;
+    flex: 1;
+    min-block-size: 4lh;
+    resize: none;
     font-family: ui-monospace, monospace;
     font-size: 0.875rem;
   }
 
-  input[type='file'] {
+  .zone {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
     inline-size: 100%;
-    font: inherit;
+    min-block-size: 0;
+    border: 2px dashed var(--eval-edge);
+    border-radius: 8px;
+    background: var(--bg-deep);
+    font-weight: 400;
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+
+  .zone:has(:focus-visible),
+  .zone.over {
+    border-color: var(--accent-light);
+  }
+
+  .zone.over {
+    background: color-mix(in oklab, var(--accent-deep) 25%, var(--bg-deep));
+  }
+
+  .zone:has(:focus-visible) {
+    outline: 1px solid var(--accent-light);
+  }
+
+  .zone-icon {
+    margin-block-end: 0.5rem;
+    color: var(--accent-light);
+  }
+
+  .zone-title {
+    font-weight: 600;
+  }
+
+  @media (hover: hover) {
+    .zone:hover {
+      border-color: var(--accent-light);
+    }
   }
 
   [aria-invalid='true'] {
