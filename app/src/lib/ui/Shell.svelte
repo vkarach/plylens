@@ -7,6 +7,7 @@
   import { settings } from '../state/settings.svelte';
   import Controls from './Controls.svelte';
   import EvalBar from './EvalBar.svelte';
+  import GameActions from './GameActions.svelte';
   import AnalysisPanel from './analysis/AnalysisPanel.svelte';
   import { live } from './analysis/live.svelte';
   import { describeMove } from './format';
@@ -142,6 +143,7 @@
   </div>
 
   <section class="panel" aria-label="Game panel">
+    <GameActions />
     {#if playing}<PlayHeader />{/if}
     {#if session.concealed}
       <div class="panel-body"><MoveList /></div>
