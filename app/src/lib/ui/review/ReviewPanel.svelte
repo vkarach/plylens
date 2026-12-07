@@ -35,7 +35,7 @@
   {:else if hasMoves}
     {@const quiet = session.reviewStatus === 'complete' || session.reviewStatus === 'stale'}
     <div class="run">
-      <button type="button" class={quiet ? 'rerun' : 'primary'} onclick={startReview}>{ACTION[session.reviewStatus]}</button>
+      <button type="button" class={quiet ? 'rerun' : 'primary'} onclick={() => startReview()}>{ACTION[session.reviewStatus]}</button>
       {#if session.reviewError}<p class="error">Review failed: {session.reviewError}</p>{/if}
     </div>
   {:else}

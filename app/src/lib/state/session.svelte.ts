@@ -101,7 +101,7 @@ export class Session {
     this.explored.set(move.nodeId, move);
   }
 
-  async startReview(run: ReviewRun): Promise<void> {
+  async startReview(run: ReviewRun, { quiet = false } = {}): Promise<void> {
     if (this.reviewAbort) return;
     const abort = new AbortController();
     this.reviewAbort = abort;
@@ -115,7 +115,7 @@ export class Session {
       }, abort.signal);
       if (abort.signal.aborted) return;
       this.review = review;
-      playSound('badge');
+      if (!quiet) playSound('badge');
     } catch (error) {
       if (!abort.signal.aborted) this.reviewError = error instanceof Error ? error.message : String(error);
     } finally {

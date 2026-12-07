@@ -14,6 +14,7 @@
   import { showsBest } from './review/coach';
   import { explorer, exploring } from './review/explore.svelte';
   import ReviewPanel from './review/ReviewPanel.svelte';
+  import { AutoReviewer } from './review/auto';
   import { startReview } from './review/start';
   import Tabs from './Tabs.svelte';
   import ImportDialog from './import/ImportDialog.svelte';
@@ -74,13 +75,8 @@
     ACTIONS[shortcut]();
   }
 
-  let autoReviewed: object | undefined;
-  $effect(() => {
-    const game = session.game;
-    if (!settings.autoReview || autoReviewed === game || !game.root.children.length || session.reviewStatus !== 'none') return;
-    autoReviewed = game;
-    startReview();
-  });
+  const autoReviewer = new AutoReviewer(session, startReview);
+  $effect(() => autoReviewer.check(settings.autoReview));
 
   onMount(() => {
     applyDeepLink(location.hash);
