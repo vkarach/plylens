@@ -37,6 +37,17 @@ export function isPromotion(fen: string, from: string, to: string): boolean {
   return dest >> 3 === lastRank && Boolean(uciToMove(pos, `${from}${to}q`));
 }
 
+export interface PromotionSpot {
+  column: number;
+  edge: 'top' | 'bottom';
+}
+
+export function promotionSpot(square: string, orientation: Color): PromotionSpot {
+  const file = square.charCodeAt(0) - 'a'.charCodeAt(0);
+  const white = orientation === 'white';
+  return { column: white ? file : 7 - file, edge: (square[1] === '8') === white ? 'top' : 'bottom' };
+}
+
 export function toUci(fen: string, from: string, to: string, promotion?: PromotionRole): string | undefined {
   const pos = positionFromFen(fen);
   const move = uciToMove(pos, `${from}${to}${promotion ? ROLE_LETTER[promotion] : ''}`);

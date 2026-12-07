@@ -8,7 +8,7 @@
   import type { Color } from '../game/tree';
   import { BADGES } from './badges';
   import PromotionPicker from './PromotionPicker.svelte';
-  import { boardState, isPromotion, shapesFor, toUci, type Arrow, type BoardBadge, type PromotionRole } from './logic';
+  import { boardState, isPromotion, promotionSpot, shapesFor, toUci, type Arrow, type BoardBadge, type PromotionRole } from './logic';
   import { LETTER, pieceUrl } from './pieces';
 
   interface Props {
@@ -37,7 +37,7 @@
 
   let el: HTMLElement;
   let cg: Api | undefined = $state.raw();
-  let pending: { from: string; to: string; color: Color } | undefined = $state();
+  let pending: { from: string; to: string; color: Color; board: HTMLElement } | undefined = $state.raw();
   let reducedMotion = $state(false);
 
   const ROLES = Object.keys(LETTER) as (keyof typeof LETTER)[];
@@ -70,7 +70,7 @@
 
   function after(orig: Key, dest: Key) {
     if (isPromotion(fen, orig, dest)) {
-      pending = { from: orig, to: dest, color: boardState(fen).turn };
+      pending = { from: orig, to: dest, color: boardState(fen).turn, board: el.querySelector<HTMLElement>('cg-board')! };
       return;
     }
     void play(toUci(fen, orig, dest));
@@ -139,5 +139,11 @@
 </div>
 
 {#if pending}
-  <PromotionPicker color={pending.color} pieceUrl={(color, role) => pieceUrl(pieceSet, color, role)} {onpick} />
+  <PromotionPicker
+    color={pending.color}
+    pieceUrl={(color, role) => pieceUrl(pieceSet, color, role)}
+    board={pending.board}
+    {...promotionSpot(pending.to, orientation)}
+    {onpick}
+  />
 {/if}

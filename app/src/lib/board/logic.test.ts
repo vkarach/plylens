@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CLASSIFICATIONS } from '../review/classify';
 import { BADGES } from './badges';
-import { boardState, isPromotion, shapesFor, toUci } from './logic';
+import { boardState, isPromotion, promotionSpot, shapesFor, toUci } from './logic';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -38,6 +38,17 @@ describe('isPromotion', () => {
 
   it('works for black pawns', () => {
     expect(isPromotion('4k3/8/8/8/8/8/p7/4K3 b - - 0 1', 'a2', 'a1')).toBe(true);
+  });
+});
+
+describe('promotionSpot', () => {
+  it.each([
+    ['a8', 'white', { column: 0, edge: 'top' }],
+    ['a8', 'black', { column: 7, edge: 'bottom' }],
+    ['c1', 'white', { column: 2, edge: 'bottom' }],
+    ['c1', 'black', { column: 5, edge: 'top' }],
+  ] as const)('finds %s on a board seen from %s', (square, orientation, spot) => {
+    expect(promotionSpot(square, orientation)).toEqual(spot);
   });
 });
 
