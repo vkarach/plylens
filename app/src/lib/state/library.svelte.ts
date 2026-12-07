@@ -2,7 +2,7 @@ import { summarize, toPgn } from '../game/pgn';
 import { positionFromFen, type Game } from '../game/tree';
 import { overallRating, sideStat, splitBySide, userSide } from '../review/rating';
 import type { Review } from '../review/runner';
-import { deleteGame, listGames, saveGame, type GameSource, type StoredGame } from '../storage/db';
+import { deleteGame, getGame, listGames, saveGame, type GameSource, type StoredGame } from '../storage/db';
 
 // same game text -> same id, so re-importing a game moves it to the top instead of duplicating it
 async function idFor(pgn: string): Promise<string> {
@@ -13,6 +13,7 @@ async function idFor(pgn: string): Promise<string> {
 export class Library {
   games: StoredGame[] = $state([]);
   error: string | undefined = $state();
+  saveError: string | undefined = $state();
 
   async refresh(): Promise<void> {
     try {
@@ -23,20 +24,37 @@ export class Library {
     }
   }
 
-  async add(game: Game, source: GameSource): Promise<void> {
+  async add(game: Game, source: GameSource): Promise<string> {
     const pgn = toPgn(game);
-    const stored: StoredGame = { id: await idFor(pgn), pgn, summary: summarize(game), source, importedAt: Date.now() };
-    await saveGame(stored);
+    const summary = summarize(game);
+    const id = await idFor(pgn);
+    await this.saving(async () => {
+      const performance = (await getGame(id))?.performance;
+      await saveGame({ id, pgn, summary, source, importedAt: Date.now(), performance });
+    });
+    await this.refresh();
+    return id;
+  }
+
+  async record(id: string | undefined, game: Game, review: Review): Promise<void> {
+    if (!id) return;
+    const by = splitBySide(review.moves, positionFromFen(game.root.fen).turn);
+    const performance = { white: sideStat(by.white), black: sideStat(by.black) };
+    await this.saving(async () => {
+      const stored = await getGame(id);
+      if (stored) await saveGame({ ...stored, performance });
+    });
     await this.refresh();
   }
 
-  async record(game: Game, review: Review): Promise<void> {
-    const id = await idFor(toPgn(game));
-    const stored = this.games.find((g) => g.id === id);
-    if (!stored) return;
-    const by = splitBySide(review.moves, positionFromFen(game.root.fen).turn);
-    await saveGame({ ...$state.snapshot(stored), performance: { white: sideStat(by.white), black: sideStat(by.black) } });
-    await this.refresh();
+  private async saving(write: () => Promise<void>): Promise<void> {
+    try {
+      await write();
+      this.saveError = undefined;
+    } catch (error) {
+      this.saveError = `Game not saved to the library: ${error instanceof Error ? error.message : String(error)}`;
+      throw error;
+    }
   }
 
   level(users: string[]): { rating: number; games: number } | undefined {

@@ -49,6 +49,7 @@ export class Session {
   reviewError: string | undefined = $state();
   autoplaying = $state(false);
   concealed = $state(false);
+  libraryId: string | undefined = $state();
 
   node: GameNode = $derived(nodeAt(this.game, this.path));
   private reviewIndex = $derived(new Map(this.review?.moves.map((m) => [m.nodeId, m])));
@@ -86,12 +87,13 @@ export class Session {
   private shown: { base: Path; end: Path; roots: Path[] } | undefined = $state.raw();
   private reviewAbort: AbortController | undefined;
 
-  load(game: Game, opts: { ply?: number; orientation?: Color; gamePlies?: number } = {}): void {
+  load(game: Game, opts: { ply?: number; orientation?: Color; gamePlies?: number; libraryId?: string } = {}): void {
     this.stopAutoplay();
     this.cancelReview();
     this.shown = undefined;
     this.lineOrigin = undefined;
     this.game = game;
+    this.libraryId = opts.libraryId;
     this.gameLine = mainlinePath(game, opts.gamePlies);
     this.review = undefined;
     this.concealed = false;

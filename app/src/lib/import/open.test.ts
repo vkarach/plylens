@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { session } from '../state/session.svelte';
+import { settings } from '../state/settings.svelte';
 import { closeDb, listGames } from '../storage/db';
 import { openImported, openStored } from './open';
 import { importText } from './text';
@@ -26,6 +27,23 @@ describe('openImported', () => {
     expect(session.orientation).toBe('white');
     await openImported(game, 'pgn');
     expect(session.orientation).toBe('white');
+  });
+
+  it('faces the configured player when the imported name is not in the game', async () => {
+    settings.lichessUser = 'erik';
+    await openImported(game, 'chesscom', 'someone');
+    expect(session.orientation).toBe('black');
+    settings.lichessUser = '';
+  });
+
+  it('links the open game to its library entry', async () => {
+    await openImported(game, 'pgn');
+    const [stored] = await listGames();
+    expect(session.libraryId).toBe(stored.id);
+    session.clear();
+    expect(session.libraryId).toBeUndefined();
+    openStored(stored);
+    expect(session.libraryId).toBe(stored.id);
   });
 
   it('keeps one library entry per game', async () => {

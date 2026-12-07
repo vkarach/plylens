@@ -48,8 +48,8 @@ describe('Library', () => {
   it('shows the level over the remembered player reviewed games', async () => {
     for (const white of ['A', 'B', 'C']) {
       const g = importText(`[White "${white}"]\n[Black "Erik"]\n\n1. e4 e5 *`)[0];
-      await library.add(g, 'chesscom');
-      await library.record(g, { moves: [{ accuracy: 90 }, { accuracy: 90 }] } as Review);
+      const id = await library.add(g, 'chesscom');
+      await library.record(id, g, { moves: [{ accuracy: 90 }, { accuracy: 90 }] } as Review);
     }
     settings.chesscomUser = 'erik';
     const { findByText } = await setup();

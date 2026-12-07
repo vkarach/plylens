@@ -23,20 +23,48 @@ const reviewOf = (accuracies: number[]) => ({ moves: accuracies.map((accuracy) =
 
 describe('library level', () => {
   it('records both sides on the stored game', async () => {
-    await library.add(first, 'pgn');
-    await library.record(first, reviewOf([80, 60]));
+    const id = await library.add(first, 'pgn');
+    await library.record(id, first, reviewOf([80, 60]));
     expect(library.games[0].performance).toEqual({ white: { moves: 1, inverseSum: 1 / 80 }, black: { moves: 1, inverseSum: 1 / 60 } });
   });
 
   it('ignores a game that is not in the library', async () => {
-    await library.record(first, reviewOf([80, 60]));
+    await library.record('missing', first, reviewOf([80, 60]));
+    await library.record(undefined, first, reviewOf([80, 60]));
     expect(library.games).toEqual([]);
+  });
+
+  it('records before the list was ever loaded, as after a page reload', async () => {
+    const id = await library.add(first, 'pgn');
+    library.games = [];
+    await library.record(id, first, reviewOf([80, 60]));
+    expect(library.games[0].performance?.white).toBeDefined();
+  });
+
+  it('keeps the recorded level when the game is imported again', async () => {
+    const id = await library.add(first, 'pgn');
+    await library.record(id, first, reviewOf([80, 60]));
+    await library.add(first, 'pgn');
+    expect(library.games[0].performance?.white).toBeDefined();
+  });
+
+  it('keeps a failed save visible until the next one works', async () => {
+    await closeDb();
+    const open = vi.spyOn(globalThis.indexedDB, 'open').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    await expect(library.add(first, 'pgn')).rejects.toThrow('blocked');
+    expect(library.saveError).toBe('Game not saved to the library: blocked');
+    open.mockRestore();
+    await library.add(first, 'pgn');
+    expect(library.saveError).toBeUndefined();
   });
 
   it('rates the user over their reviewed games only', async () => {
     const games = ['A', 'B', 'C', 'D'].map((white) => parsePgn(`[White "${white}"]\n[Black "me"]\n\n1. e4 *`)[0]);
-    for (const game of games) await library.add(game, 'lichess');
-    for (const game of games.slice(0, 3)) await library.record(game, reviewOf([10, 90]));
+    const ids: string[] = [];
+    for (const game of games) ids.push(await library.add(game, 'lichess'));
+    for (let i = 0; i < 3; i++) await library.record(ids[i], games[i], reviewOf([10, 90]));
     expect(library.level(['ME'])?.games).toBe(3);
     expect(library.level(['nobody'])).toBeUndefined();
   });

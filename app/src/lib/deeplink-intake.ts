@@ -1,7 +1,7 @@
 import { decodeDeepLink } from '@ca/shared';
+import { remember } from './import/open';
 import { gameFromFenText, importText } from './import/text';
 import { ImportError } from './import/types';
-import { library } from './state/library.svelte';
 import { session } from './state/session.svelte';
 
 export function applyDeepLink(hash: string): boolean {
@@ -15,7 +15,7 @@ export function applyDeepLink(hash: string): boolean {
     throw error;
   }
   session.load(game, { ply: link.ply, orientation: link.orientation });
-  library.add(game, 'link').catch((error: unknown) => console.warn('linked game not saved', error));
+  void remember(game, 'link');
   history.replaceState(history.state, '', location.pathname + location.search);
   return true;
 }

@@ -64,6 +64,10 @@ export async function saveGame(game: StoredGame): Promise<void> {
   await (await openDb()).put('games', game);
 }
 
+export async function getGame(id: string): Promise<StoredGame | undefined> {
+  return (await openDb()).get('games', id);
+}
+
 export async function listGames(): Promise<StoredGame[]> {
   return (await (await openDb()).getAllFromIndex('games', 'importedAt')).reverse();
 }

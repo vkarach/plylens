@@ -4,6 +4,7 @@
   import { positionFromFen } from '../game/tree';
   import { finalScore, type PositionScore } from '../review/math';
   import { preloadSounds } from '../sound/sound';
+  import { library } from '../state/library.svelte';
   import { session, type Tab } from '../state/session.svelte';
   import { settings } from '../state/settings.svelte';
   import Controls from './Controls.svelte';
@@ -149,6 +150,7 @@
 
   <section class="panel" aria-label="Game panel">
     <GameActions />
+    {#if library.saveError}<p class="save-error" role="alert">{library.saveError}</p>{/if}
     {#if playing}<PlayHeader />{/if}
     {#if session.concealed}
       <div class="panel-body"><MoveList /></div>
@@ -226,6 +228,13 @@
     overflow: hidden;
     border-radius: 8px;
     background: var(--panel);
+  }
+
+  .save-error {
+    margin: 0;
+    padding: 0.25rem 0.75rem;
+    color: var(--accent-light);
+    font-weight: 600;
   }
 
   .panel-body {

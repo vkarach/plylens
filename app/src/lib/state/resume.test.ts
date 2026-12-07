@@ -71,6 +71,16 @@ describe('startResume', () => {
     expect(session.node.san).toBe('e5');
   });
 
+  it('remembers the library entry of the game', () => {
+    const stop = startResume();
+    session.load(parsePgn(PGN)[0], { libraryId: 'entry' });
+    flushSync();
+    stop();
+    session.clear();
+    restoreSession();
+    expect(session.libraryId).toBe('entry');
+  });
+
   it('saves after the game changes and clears when it is emptied', () => {
     const stop = startResume();
     const [game] = parsePgn(PGN);

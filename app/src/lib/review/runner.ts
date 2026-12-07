@@ -67,17 +67,28 @@ function terminal(pos: Chess): PositionEval {
   return { lines: [], whiteWin: winPercent(score), score };
 }
 
+// the cache only saves time, so a broken store must not fail the review
+async function cached<T>(request: () => Promise<T>): Promise<T | undefined> {
+  try {
+    return await request();
+  } catch (error) {
+    console.warn('eval cache unavailable', error);
+    return undefined;
+  }
+}
+
 export async function evaluatePosition(fen: string, engine: ReviewEngine, opts: ReviewOptions, signal?: AbortSignal): Promise<PositionEval> {
   const pos = positionFromFen(fen);
   if (!pos.hasDests()) return terminal(pos);
   const key = evalKey(fen, opts.flavor, opts.depth, REVIEW_MULTIPV);
-  let lines = await getEval(key);
+  let lines = await cached(() => getEval(key));
   if (!lines) {
     if (signal?.aborted) throw abortError();
     lines = await engine.analyze(fen, { depth: opts.depth, multiPV: REVIEW_MULTIPV, signal });
     if (signal?.aborted) throw abortError();
     if (!lines.length) throw new Error(`Engine returned no lines for ${fen}`);
-    await putEval(key, lines);
+    const fresh = lines;
+    await cached(() => putEval(key, fresh));
   }
   return { lines, whiteWin: winPercent(lines[0].score), score: lines[0].score };
 }

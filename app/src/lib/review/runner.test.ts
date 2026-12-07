@@ -67,6 +67,17 @@ function quietScript(game: Game): Map<string, EngineLine[]> {
 const noProgress = () => {};
 
 describe('runReview', () => {
+  it('reviews without the eval cache when storage is unavailable', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const open = vi.spyOn(globalThis.indexedDB, 'open').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const review = await runReview(play(QUIET), new FakeEngine(), OPTS, noProgress);
+    expect(review.moves).toHaveLength(QUIET.length);
+    open.mockRestore();
+    warn.mockRestore();
+  });
+
   it('classifies every mainline move and counts per side', async () => {
     const game = play(QUIET);
     const engine = new FakeEngine(quietScript(game));

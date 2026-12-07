@@ -27,6 +27,7 @@ describe('finishing a bot game', () => {
     session.load(parsePgn(PGN)[0]);
     await finishGame(session.game);
     expect(library.games[0]).toMatchObject({ source: 'bot', summary: { takeBacks: 2, result: '0-1' } });
+    expect(session.libraryId).toBe(library.games[0].id);
     expect(startReview).toHaveBeenCalledOnce();
   });
 
