@@ -30,12 +30,13 @@
   background-color: rgb(137 45 60 / 0.55);
 }
 
+/* the one pixel ramp between the stops smooths the edge, a hard stop is drawn jagged */
 .board cg-board square.move-dest {
-  background: radial-gradient(rgb(48 18 18 / 0.38) 19%, transparent 0);
+  background: radial-gradient(circle closest-side, rgb(48 18 18 / 0.38) calc(27% - 0.5px), transparent calc(27% + 0.5px));
 }
 
 .board cg-board square.oc.move-dest {
-  background: radial-gradient(transparent 0 79%, rgb(48 18 18 / 0.35) 80%);
+  background: radial-gradient(circle closest-side, transparent calc(112% - 0.5px), rgb(48 18 18 / 0.35) calc(112% + 0.5px));
 }
 
 .board cg-board square.move-dest:hover {
