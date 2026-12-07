@@ -1,5 +1,6 @@
 const ARROWLESS_INPUTS = ['checkbox', 'button', 'submit', 'reset', 'color', 'file', 'image'].map((t) => `[type=${t}]`).join(', ');
-const OWNS_KEYS = `input:not(${ARROWLESS_INPUTS}), textarea, select, [contenteditable], [focusgroup], dialog`;
+// data-move-keys marks a control whose arrows step through moves like the rest of the page
+const OWNS_KEYS = `input:not(${ARROWLESS_INPUTS}, [data-move-keys]), textarea, select, [contenteditable], [focusgroup], dialog`;
 
 export function ownsKeys(target: EventTarget | null): boolean {
   return target instanceof Element && !!target.closest(OWNS_KEYS);

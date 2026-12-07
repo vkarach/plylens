@@ -70,6 +70,7 @@
   {/each}
   <input
     type="range"
+    data-move-keys
     min="0"
     max={length}
     value={ply}

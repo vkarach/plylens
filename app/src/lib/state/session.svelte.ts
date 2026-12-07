@@ -66,21 +66,26 @@ export class Session {
   // the deepest path visited on the current branch, so stepping back then forward retraces it
   private trail: Path = [];
   lineOrigin: Path | undefined = $state();
+  // the moves of the game itself, so moves tried past its end do not count as part of it
+  gameLine: Path = $state.raw([]);
   checkpoint: Path | undefined = $derived.by(() => {
-    if (this.lineOrigin) return this.lineOrigin;
-    const main = mainlinePath(this.game);
+    const origin = this.lineOrigin;
+    if (origin && !(origin.length === this.path.length && startsWith(this.path, origin))) return origin;
+    const main = this.mainRoute();
     const shared = this.path.findIndex((id, i) => id !== main[i]);
     return shared === -1 ? undefined : this.path.slice(0, shared);
   });
+  canStepForward: boolean = $derived.by(() => !!this.forward(this.path));
   private shown: { base: Path; end: Path; root?: Path } | undefined;
   private reviewAbort: AbortController | undefined;
 
-  load(game: Game, opts: { ply?: number; orientation?: Color } = {}): void {
+  load(game: Game, opts: { ply?: number; orientation?: Color; gamePlies?: number } = {}): void {
     this.stopAutoplay();
     this.cancelReview();
     this.shown = undefined;
     this.lineOrigin = undefined;
     this.game = game;
+    this.gameLine = mainlinePath(game, opts.gamePlies);
     this.review = undefined;
     this.concealed = false;
     this.explored.clear();
@@ -111,6 +116,7 @@ export class Session {
     const next = addMove(this.game, end, uci);
     this.keepShownAt(next);
     promoteVariation(this.game, next);
+    this.gameLine = next;
     if (following) this.goTo(next);
     return next;
   }
@@ -235,11 +241,13 @@ export class Session {
       this.lineOrigin = undefined;
     }
     if (findNode(this.game, path)) deleteNode(this.game, path);
+    if (startsWith(this.gameLine, path)) this.gameLine = mainlinePath(this.game);
   }
 
   promote(path: Path): void {
     this.keepShownAt(path);
     promoteVariation(this.game, path);
+    this.gameLine = mainlinePath(this.game);
   }
 
   setComment(path: Path, text: string): void {
@@ -249,7 +257,7 @@ export class Session {
 
   toggleAutoplay(intervalMs: number): void {
     if (this.autoplaying) return this.stopAutoplay();
-    if (this.node.children.length) this.startAutoplay(intervalMs);
+    if (this.canStepForward) this.startAutoplay(intervalMs);
   }
 
   stopAutoplay(): void {
@@ -275,8 +283,15 @@ export class Session {
     return this.node.children.find((c) => c.id === target[this.path.length]);
   }
 
+  private mainRoute(): Path {
+    return this.gameLine.length ? this.gameLine : mainlinePath(this.game);
+  }
+
   private forward(path: Path): GameNode | undefined {
     const children = nodeAt(this.game, path).children;
+    const main = this.mainRoute();
+    // from a game position, forward never re-enters an alternative
+    if (startsWith(main, path)) return children.find((c) => c.id === main[path.length]);
     const retraced = isAhead(this.trail, path) ? children.find((c) => c.id === this.trail[path.length]) : undefined;
     return retraced ?? children[0];
   }

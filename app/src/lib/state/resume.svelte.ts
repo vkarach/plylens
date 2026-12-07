@@ -8,6 +8,7 @@ interface Snapshot {
   game: Game;
   path: Path;
   orientation: Color;
+  gamePlies?: number;
 }
 
 function indexesOf(game: Game, path: Path): number[] {
@@ -34,18 +35,19 @@ function pathOf(game: Game, indexes: number[]): Path {
   return out;
 }
 
-export function writeSnapshot(game: Game, path: Path, orientation: Color): string | undefined {
+export function writeSnapshot(game: Game, path: Path, orientation: Color, gamePlies?: number): string | undefined {
   if (!game.root.children.length && !game.headers.FEN) return undefined;
-  return JSON.stringify({ pgn: toPgn(game), path: indexesOf(game, path), orientation });
+  return JSON.stringify({ pgn: toPgn(game), path: indexesOf(game, path), orientation, gamePlies });
 }
 
 export function readSnapshot(raw: string): Snapshot | undefined {
   try {
-    const data = JSON.parse(raw) as { pgn?: unknown; path?: unknown; orientation?: unknown };
+    const data = JSON.parse(raw) as { pgn?: unknown; path?: unknown; orientation?: unknown; gamePlies?: unknown };
     if (typeof data.pgn !== 'string' || !Array.isArray(data.path) || !data.path.every((i) => Number.isInteger(i))) return undefined;
     const [game] = parsePgn(data.pgn);
     if (!game) return undefined;
-    return { game, path: pathOf(game, data.path as number[]), orientation: data.orientation === 'black' ? 'black' : 'white' };
+    const gamePlies = Number.isInteger(data.gamePlies) ? (data.gamePlies as number) : undefined;
+    return { game, path: pathOf(game, data.path as number[]), orientation: data.orientation === 'black' ? 'black' : 'white', gamePlies };
   } catch {
     return undefined;
   }
@@ -60,13 +62,13 @@ export function restoreSession(): void {
   }
   const snapshot = raw ? readSnapshot(raw) : undefined;
   if (!snapshot) return;
-  session.load(snapshot.game, { orientation: snapshot.orientation });
+  session.load(snapshot.game, { orientation: snapshot.orientation, gamePlies: snapshot.gamePlies });
   session.path = snapshot.path;
 }
 
 function persist(): void {
   try {
-    const raw = writeSnapshot(session.game, session.path, session.orientation);
+    const raw = writeSnapshot(session.game, session.path, session.orientation, session.gameLine.length);
     if (raw) localStorage.setItem(RESUME_KEY, raw);
     else localStorage.removeItem(RESUME_KEY);
   } catch (error) {

@@ -4,7 +4,7 @@
   import { DIALOG } from './dialogs';
 
   const atStart = $derived(session.path.length === 0);
-  const atEnd = $derived(session.node.children.length === 0);
+  const atEnd = $derived(!session.canStepForward);
 </script>
 
 <div class="controls" role="toolbar" aria-label="Board controls" focusgroup="toolbar wrap">

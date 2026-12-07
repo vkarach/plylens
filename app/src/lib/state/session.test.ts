@@ -119,35 +119,27 @@ describe('navigation', () => {
     expect(session.path).toEqual([]);
   });
 
-  it('next after stepping back retraces the line just left, then follows its mainline', () => {
+  it('next after stepping back retraces the line while still inside it', () => {
     session.load(session.game, { ply: 6 });
     const c3 = session.node.children.find((c) => c.san === 'c3')!;
     session.goTo([...session.path, c3.id]);
     session.next();
-    session.prev();
-    session.prev();
-    session.prev();
     session.next();
-    session.next();
-    expect(sanAt(session)).toBe('c3');
-    session.next();
-    session.next();
-    expect(sanAt(session)).toBe('d4');
-    session.goTo(mainlinePath(session.game, 8));
+    const deep = [...session.path];
     session.prev();
     session.prev();
     session.next();
     session.next();
-    expect(session.path).toEqual(mainlinePath(session.game, 8));
+    expect(session.path).toEqual(deep);
   });
 
-  it('last after stepping back goes to the end of the line just left', () => {
+  it('last after leaving a line goes to the end of the game', () => {
     session.load(session.game, { ply: 6 });
     const c3 = session.node.children.find((c) => c.san === 'c3')!;
     session.goTo([...session.path, c3.id]);
     session.prev();
     session.last();
-    expect(sanAt(session)).toBe('exd4');
+    expect(session.path).toEqual(mainlinePath(session.game));
   });
 
   it('stays put at the ends', () => {
@@ -645,17 +637,85 @@ describe('prev after own moves', () => {
   });
 });
 
+describe('ctrl+back never gets stuck', () => {
+  it('returns to the end of the game after moves played past it', () => {
+    session.load(parsePgn('1. e4 e5 *')[0], { ply: 2 });
+    const end = [...session.path];
+    session.play('g1f3');
+    session.play('b8c6');
+    expect(session.checkpoint).toEqual(end);
+    session.backToGame();
+    expect(session.path).toEqual(end);
+    expect(session.checkpoint).toBeUndefined();
+  });
+
+  it('leaves the branch after returning from a shown line inside it', () => {
+    session.load(session.game, { ply: 4 });
+    const fork = [...session.path];
+    session.play('a2a3');
+    const own = [...session.path];
+    session.showLine(own, ['a7a6', 'b2b3'], 1000, { after: true, ply: 1 });
+    session.backToGame();
+    expect(session.path).toEqual(own);
+    session.backToGame();
+    expect(session.path).toEqual(fork);
+    expect(session.checkpoint).toBeUndefined();
+  });
+
+  it('goes forward along the game once out of an alternative', () => {
+    session.load(session.game, { ply: 4 });
+    const fork = [...session.path];
+    const game = mainlinePath(session.game, 5);
+    session.play('a2a3');
+    session.backToGame();
+    session.next();
+    expect(session.path).toEqual(game);
+    session.goTo(fork);
+    session.play('a2a3');
+    session.prev();
+    session.next();
+    expect(session.path).toEqual(game);
+  });
+
+  it('does not step from the end of the game back into tried moves', () => {
+    session.load(parsePgn('1. e4 e5 *')[0], { ply: 2 });
+    const end = [...session.path];
+    session.play('g1f3');
+    session.backToGame();
+    expect(session.canStepForward).toBe(false);
+    session.next();
+    expect(session.path).toEqual(end);
+    session.first();
+    session.last();
+    expect(session.path).toEqual(end);
+  });
+
+  it('takes a promoted variation as the game', () => {
+    session.load(session.game, { ply: 4 });
+    session.play('d2d4');
+    session.promote(session.path);
+    expect(session.checkpoint).toBeUndefined();
+  });
+
+  it('forgets deleted game moves', () => {
+    session.load(parsePgn('1. e4 e5 2. Nf3 (2. Bc4) *')[0], { ply: 3 });
+    session.deleteAt(session.path);
+    session.play('f1c4');
+    expect(session.checkpoint).toBeUndefined();
+  });
+});
+
 describe('stepping back out of a shown line', () => {
-  it('keeps the line at its base so forward retraces it', () => {
+  it('goes forward along the game from the base of the line', () => {
     session.load(session.game, { ply: 4 });
     const origin = [...session.path];
+    const before = countNodes(session.game);
     session.showLine(origin, ['a7a6', 'a2a3'], 1000, { ply: 1 });
-    const end = [...session.path];
     session.prev();
     session.prev();
     expect(session.path).toEqual(origin.slice(0, -1));
     session.next();
-    session.next();
-    expect(session.path).toEqual(end);
+    expect(session.path).toEqual(origin);
+    expect(countNodes(session.game)).toBe(before);
   });
 });

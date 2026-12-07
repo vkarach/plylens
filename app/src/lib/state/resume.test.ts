@@ -1,11 +1,16 @@
 import { flushSync } from 'svelte';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { parsePgn } from '../game/pgn';
 import { gameFromFen, nodeAt } from '../game/tree';
 import { RESUME_KEY, restoreSession, startResume, readSnapshot, writeSnapshot } from './resume.svelte';
 import { session } from './session.svelte';
 
-const PGN = '[White "A"]\n[Black "B"]\n\n1. e4 e5 (1... c5 2. Nf3) 2. Nf3 Nc6 *';
+vi.mock('../sound/sound', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../sound/sound')>()),
+  playSound: vi.fn(),
+}));
+
+const PGN ='[White "A"]\n[Black "B"]\n\n1. e4 e5 (1... c5 2. Nf3) 2. Nf3 Nc6 *';
 
 beforeEach(() => {
   localStorage.clear();
@@ -52,6 +57,18 @@ describe('startResume', () => {
     expect(session.node.san).toBe('e5');
     expect(session.orientation).toBe('black');
     expect(session.game.headers.White).toBe('A');
+  });
+
+  it('remembers where the game ended when moves were played past it', () => {
+    const stop = startResume();
+    session.load(parsePgn('1. e4 e5 *')[0], { ply: 2 });
+    session.play('g1f3');
+    flushSync();
+    stop();
+    restoreSession();
+    expect(session.node.san).toBe('Nf3');
+    session.backToGame();
+    expect(session.node.san).toBe('e5');
   });
 
   it('saves after the game changes and clears when it is emptied', () => {
