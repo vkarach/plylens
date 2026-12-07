@@ -8,7 +8,10 @@
     "postinstall": "node scripts/copy-engine.ts",
     "build:icons": "node scripts/build-icons.ts",
     "build:openings": "node scripts/build-openings.ts",
+    "fetch:maia": "node scripts/fetch-maia.ts",
+    "predev": "node scripts/fetch-maia.ts",
     "dev": "vite",
+    "prebuild": "node scripts/fetch-maia.ts",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -23,6 +26,7 @@
     "input-switch-polyfill": "^1.12.0",
     "invokers-polyfill": "^1.0.5",
     "lz-string": "^1.5.0",
+    "onnxruntime-web": "^1.31.1",
     "stockfish": "^19.0.1",
     "svelte": "^5.60.0"
   },

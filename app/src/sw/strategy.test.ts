@@ -67,6 +67,18 @@ describe('routeFor', () => {
   });
 });
 
+describe('Maia files', () => {
+  const files = ['maia/f262e444/maia3.onnx', 'maia/ort-1.0.0/ort-wasm-simd-threaded.wasm', 'maia/ort-1.0.0/ort-wasm-simd-threaded.mjs'];
+
+  it('stay out of the precache, including the runtime wasm the bundler emits', () => {
+    expect(selectPrecache([...files, 'assets/ort-wasm-simd-threaded-abc.wasm', 'index.html'])).toEqual(['index.html']);
+  });
+
+  it('are cached at runtime, once played', () => {
+    for (const file of files) expect(routeFor(get(file), ORIGIN)).toBe('runtime');
+  });
+});
+
 describe('cacheName', () => {
   it('changes with the version', () => {
     expect(cacheName('a1')).not.toBe(cacheName('b2'));

@@ -1,4 +1,5 @@
-const HEAVY_ENGINE = /^engine\/(?!stockfish-19-lite-single\.)/;
+// the bundler also emits the ONNX wasm under assets/, though it is only ever loaded from maia/
+const HEAVY_ENGINE = /^(engine\/(?!stockfish-19-lite-single\.)|maia\/|assets\/ort-)/;
 
 export type Route = 'precache' | 'shell' | 'runtime' | 'network';
 

@@ -3,4 +3,5 @@ dist/
 *.log
 .vite/
 app/public/engine/
+app/public/maia/
 .playwright-mcp/
