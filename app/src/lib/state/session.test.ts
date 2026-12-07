@@ -263,7 +263,7 @@ describe('review run', () => {
     const d = deferred();
     let report!: (done: number, total: number) => void;
     const done = session.startReview((game, onProgress) => {
-      expect(game).toBe(session.game);
+      expect(game).toBe(session.mainGame);
       report = onProgress;
       return d.promise;
     });
@@ -323,6 +323,8 @@ describe('review run', () => {
     expect(session.reviewStatus).toBe('complete');
     session.last();
     session.play('a2a3');
+    expect(session.reviewStatus).toBe('complete');
+    session.promote(session.path);
     expect(session.reviewStatus).toBe('stale');
   });
 
@@ -717,5 +719,107 @@ describe('stepping back out of a shown line', () => {
     session.next();
     expect(session.path).toEqual(origin);
     expect(countNodes(session.game)).toBe(before);
+  });
+});
+
+describe('game line', () => {
+  const sans = (game: Game) => mainline(game).map((n) => n.san);
+  const pgn = '1. e4 (1. d4 d5) e5 *';
+
+  beforeEach(() => session.load(parsePgn(pgn)[0]));
+
+  const tryPastEnd = () => {
+    session.last();
+    session.play('g1f3');
+  };
+
+  it('keeps moves tried past the end out of the game view', () => {
+    tryPastEnd();
+    expect(sans(session.mainGame)).toEqual(['e4', 'e5']);
+    expect(session.line).toEqual(mainlinePath(session.game, 2));
+  });
+
+  it('reviews only the game and stays complete after a tried move', async () => {
+    const seen: string[][] = [];
+    await session.startReview(async (game) => {
+      seen.push(sans(game));
+      return { mainline: mainline(game).map((n) => n.id), moves: [], accuracy: {}, counts: {} as Review['counts'], keyMoments: [] };
+    });
+    session.review = { ...session.review!, moves: session.line.map((nodeId) => ({ nodeId }) as ReviewedMove) };
+    tryPastEnd();
+    expect(session.reviewStatus).toBe('complete');
+    await session.startReview(async (game) => {
+      seen.push(sans(game));
+      return session.review!;
+    });
+    expect(seen).toEqual([['e4', 'e5'], ['e4', 'e5']]);
+  });
+
+  it('counts moves built on an empty board but not a shown line', () => {
+    session.clear();
+    session.play('e2e4');
+    vi.useFakeTimers();
+    session.showLine(session.path, ['e7e5', 'g1f3'], 100, { after: true });
+    expect(sans(session.mainGame)).toEqual(['e4']);
+    expect(sans(session.savedGame())).toEqual(['e4']);
+  });
+
+  it('does not absorb tried moves when an unrelated variation is promoted', () => {
+    tryPastEnd();
+    const d4 = session.game.root.children[1];
+    const d5 = d4.children[0];
+    session.promote([d4.id, d5.id]);
+    expect(sans(session.mainGame)).toEqual(['d4', 'd5']);
+    session.load(parsePgn('1. e4 e5 (1... c5 2. Nf3 (2. Nc3)) *')[0]);
+    tryPastEnd();
+    const c5 = session.game.root.children[0].children[1];
+    session.promote([session.line[0], c5.id, c5.children[1].id]);
+    expect(sans(session.mainGame)).toEqual(['e4', 'e5']);
+  });
+
+  it('adds a tried move to the game when it is promoted', () => {
+    tryPastEnd();
+    session.promote(session.path);
+    expect(sans(session.mainGame)).toEqual(['e4', 'e5', 'Nf3']);
+  });
+
+  it('does not pull tried moves in when the last game move is deleted', () => {
+    tryPastEnd();
+    session.deleteAt(mainlinePath(session.game, 2));
+    expect(sans(session.mainGame)).toEqual(['e4']);
+  });
+
+  it('removes a shown line that was replayed', () => {
+    vi.useFakeTimers();
+    session.last();
+    const origin = session.path;
+    const before = countNodes(session.game);
+    const pv = ['g1f3', 'b8c6', 'f1c4'];
+    session.showLine(origin, pv, 100, { after: true, ply: 2 });
+    session.showLine(origin, pv, 100, { after: true, ply: 1 });
+    session.first();
+    expect(countNodes(session.game)).toBe(before);
+    expect(session.checkpoint).toBeUndefined();
+  });
+
+  it('removes both parts when a line is shown from inside a shown line', () => {
+    vi.useFakeTimers();
+    session.last();
+    const before = countNodes(session.game);
+    session.showLine(session.path, ['g1f3', 'b8c6'], 100, { after: true, ply: 1 });
+    session.showLine(session.path, ['f1c4'], 100, { after: true, ply: 0 });
+    session.first();
+    expect(countNodes(session.game)).toBe(before);
+  });
+
+  it('drops a shown line when the move it hangs on is deleted', () => {
+    vi.useFakeTimers();
+    session.last();
+    const e5 = session.path;
+    session.showLine(e5, ['c7c5'], 100, { ply: 0 });
+    session.deleteAt(e5);
+    expect(session.lineOrigin).toBeUndefined();
+    expect(() => session.backToGame()).not.toThrow();
+    expect(countNodes(session.game)).toBe(3);
   });
 });

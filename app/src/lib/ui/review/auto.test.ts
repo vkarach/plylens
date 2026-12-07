@@ -43,6 +43,7 @@ describe('auto review', () => {
     await finish(session);
     session.last();
     session.play('c2c4');
+    session.promote(session.path);
     auto.check(true);
 
     expect(start.mock.calls).toEqual([[{ quiet: false }], [{ quiet: true }]]);

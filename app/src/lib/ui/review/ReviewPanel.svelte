@@ -14,17 +14,17 @@
     complete: 'Re-run review',
   };
 
-  const hasMoves = $derived(session.game.root.children.length > 0);
+  const hasMoves = $derived(session.line.length > 0);
   const percent = $derived(Math.round((session.reviewProgress ?? 0) * 100));
   const status = $derived(session.reviewError ? `Review failed: ${session.reviewError}` : session.reviewStatus === 'complete' ? 'Review complete' : '');
 </script>
 
 <div class="review">
-  <AccuracySummary game={session.game} review={session.review} orientation={session.orientation} />
+  <AccuracySummary game={session.mainGame} review={session.review} orientation={session.orientation} />
 
   {#if session.review || session.reviewStatus === 'running'}<EvalGraph review={session.review} />{/if}
 
-  <PerformanceShift game={session.game} review={session.review} />
+  <PerformanceShift game={session.mainGame} review={session.review} />
 
   {#if session.reviewStatus === 'running'}
     <div class="run">

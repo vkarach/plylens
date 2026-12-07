@@ -119,6 +119,18 @@ export function mainlinePath(game: Game, plies = Infinity): Path {
     .map((n) => n.id);
 }
 
+export function lineGame(game: Game, path: Path): Game {
+  const [root, ...rest] = nodesOnPath(game, path).map((node) => ({ ...node, children: [] as GameNode[] }));
+  rest.reduce((parent, node) => (parent.children.push(node), node), root);
+  return { headers: game.headers, root };
+}
+
+export function withoutNodes(game: Game, paths: Path[]): Game {
+  const dropped = new Set(paths.map((path) => path[path.length - 1]));
+  const copy = (node: GameNode): GameNode => ({ ...node, children: node.children.filter((c) => !dropped.has(c.id)).map(copy) });
+  return { headers: game.headers, root: copy(game.root) };
+}
+
 export function addMove(game: Game, path: Path, uci: string): Path {
   const parent = nodeAt(game, path);
   const existing = parent.children.find((c) => c.uci === uci);

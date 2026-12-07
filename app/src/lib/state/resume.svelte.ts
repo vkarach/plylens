@@ -63,12 +63,12 @@ export function restoreSession(): void {
   const snapshot = raw ? readSnapshot(raw) : undefined;
   if (!snapshot) return;
   session.load(snapshot.game, { orientation: snapshot.orientation, gamePlies: snapshot.gamePlies });
-  session.path = snapshot.path;
+  session.resumeAt(snapshot.path);
 }
 
 function persist(): void {
   try {
-    const raw = writeSnapshot(session.game, session.path, session.orientation, session.gameLine.length);
+    const raw = writeSnapshot(session.savedGame(), session.path, session.orientation, session.gameLine.length);
     if (raw) localStorage.setItem(RESUME_KEY, raw);
     else localStorage.removeItem(RESUME_KEY);
   } catch (error) {

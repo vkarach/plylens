@@ -4,11 +4,12 @@ import {
   findNode,
   gameFromFen,
   IllegalMoveError,
-  mainline,
+  lineGame,
   mainlinePath,
   nodeAt,
   positionFromFen,
   promoteVariation,
+  withoutNodes,
   type Color,
   type Game,
   type GameNode,
@@ -31,13 +32,10 @@ export type ReviewStatus = 'none' | 'running' | 'partial' | 'stale' | 'complete'
 const startsWith = (path: Path, base: Path) => path.length >= base.length && base.every((id, i) => path[i] === id);
 const isAhead = (path: Path, base: Path) => path.length > base.length && startsWith(path, base);
 
-function reviewedPlies(game: Game, review: Review | undefined): number {
+function reviewedPlies(line: Path, review: Review | undefined): number {
   const ids = new Set(review?.moves.map((m) => m.nodeId));
   let plies = 0;
-  for (const node of mainline(game)) {
-    if (!ids.has(node.id)) break;
-    plies++;
-  }
+  while (plies < line.length && ids.has(line[plies])) plies++;
   return plies;
 }
 
@@ -59,7 +57,7 @@ export class Session {
     if (this.reviewProgress !== undefined) return 'running';
     if (!this.review) return 'none';
     if (!isComplete(this.review)) return 'partial';
-    return mainline(this.game).map((n) => n.id).join() === this.review.mainline.join() ? 'complete' : 'stale';
+    return this.line.join() === this.review.mainline.join() ? 'complete' : 'stale';
   });
   private timer: ReturnType<typeof setInterval> | undefined;
   private autoplayTarget: Path | undefined;
@@ -68,6 +66,15 @@ export class Session {
   lineOrigin: Path | undefined = $state();
   // the moves of the game itself, so moves tried past its end do not count as part of it
   gameLine: Path = $state.raw([]);
+  // without a loaded game the mainline is the game, minus any temporary shown line
+  line: Path = $derived.by(() => {
+    if (this.gameLine.length) return this.gameLine;
+    const main = mainlinePath(this.game);
+    const temporary = new Set(this.shown?.roots.map((root) => root[root.length - 1]));
+    const cut = main.findIndex((id) => temporary.has(id));
+    return cut === -1 ? main : main.slice(0, cut);
+  });
+  mainGame: Game = $derived.by(() => lineGame(this.game, this.line));
   checkpoint: Path | undefined = $derived.by(() => {
     const origin = this.lineOrigin;
     if (origin && !(origin.length === this.path.length && startsWith(this.path, origin))) return origin;
@@ -76,7 +83,7 @@ export class Session {
     return shared === -1 ? undefined : this.path.slice(0, shared);
   });
   canStepForward: boolean = $derived.by(() => !!this.forward(this.path));
-  private shown: { base: Path; end: Path; root?: Path } | undefined;
+  private shown: { base: Path; end: Path; roots: Path[] } | undefined = $state.raw();
   private reviewAbort: AbortController | undefined;
 
   load(game: Game, opts: { ply?: number; orientation?: Color; gamePlies?: number } = {}): void {
@@ -110,6 +117,15 @@ export class Session {
     if (hidden) this.cancelReview();
   }
 
+  savedGame(): Game {
+    return withoutNodes(this.game, this.shown?.roots ?? []);
+  }
+
+  resumeAt(path: Path): void {
+    this.path = path;
+    this.trail = path;
+  }
+
   // appends to a live game, following it only when its end is on screen
   extend(end: Path, uci: string): Path {
     const following = end.length === this.path.length && startsWith(this.path, end);
@@ -132,10 +148,10 @@ export class Session {
     this.reviewError = undefined;
     this.reviewProgress = 0;
     try {
-      const review = await run(this.game, (done, total, partial) => {
+      const review = await run(this.mainGame, (done, total, partial) => {
         if (abort.signal.aborted) return;
         this.reviewProgress = total ? done / total : 0;
-        if (partial && reviewedPlies(this.game, partial) >= reviewedPlies(this.game, this.review)) this.review = partial;
+        if (partial && reviewedPlies(this.line, partial) >= reviewedPlies(this.line, this.review)) this.review = partial;
       }, abort.signal);
       if (abort.signal.aborted) return;
       this.review = review;
@@ -159,6 +175,8 @@ export class Session {
   showLine(origin: Path, pv: string[], intervalMs: number, { after = false, ply }: { after?: boolean; ply?: number } = {}): void {
     const base = after ? origin : origin.slice(0, -1);
     this.goTo(base);
+    const outer = this.shown?.roots.some((root) => startsWith(origin, root)) ? this.shown : undefined;
+    if (!outer) this.dropShown();
     let end = base;
     let root: Path | undefined;
     const steps: Path[] = [];
@@ -175,7 +193,8 @@ export class Session {
       steps.push(end);
     }
     if (!steps.length) return;
-    this.shown = { base, end, root };
+    const roots = [...(outer?.roots ?? []), ...(root ? [root] : [])];
+    this.shown = { base: outer?.base ?? base, end, roots };
     this.lineOrigin = origin;
     if (ply === undefined) return this.startAutoplay(intervalMs, end);
     this.moveTo(steps[Math.min(ply, steps.length - 1)]);
@@ -236,18 +255,19 @@ export class Session {
     if (!path.length) return;
     this.stopAutoplay();
     if (startsWith(this.path, path)) this.moveTo(path.slice(0, -1));
-    if (this.shown?.root && startsWith(this.shown.root, path)) {
-      this.shown = undefined;
-      this.lineOrigin = undefined;
-    }
+    const anchored = !!this.lineOrigin && startsWith(this.lineOrigin, path);
+    if (anchored || this.shown?.roots.some((root) => startsWith(root, path))) this.dropShown();
     if (findNode(this.game, path)) deleteNode(this.game, path);
     if (startsWith(this.gameLine, path)) this.gameLine = mainlinePath(this.game);
   }
 
   promote(path: Path): void {
     this.keepShownAt(path);
+    const line = this.gameLine;
     promoteVariation(this.game, path);
-    this.gameLine = mainlinePath(this.game);
+    if (!line.length) return;
+    if (isAhead(path, line)) this.gameLine = path;
+    else if (!startsWith(mainlinePath(this.game), line)) this.gameLine = mainlinePath(this.game);
   }
 
   setComment(path: Path, text: string): void {
@@ -304,7 +324,17 @@ export class Session {
 
   // editing a temporary line turns it into a real variation
   private keepShownAt(path: Path): void {
-    if (!this.shown?.root || !startsWith(path, this.shown.root)) return;
+    if (!this.shown?.roots.some((root) => startsWith(path, root))) return;
+    this.shown = undefined;
+    this.lineOrigin = undefined;
+  }
+
+  private dropShown(): void {
+    for (const root of this.shown?.roots ?? []) {
+      if (!findNode(this.game, root)) continue;
+      if (startsWith(this.path, root)) this.path = root.slice(0, -1);
+      deleteNode(this.game, root);
+    }
     this.shown = undefined;
     this.lineOrigin = undefined;
   }
@@ -314,12 +344,8 @@ export class Session {
     this.path = path;
     if (!startsWith(this.trail, path)) this.trail = path;
     const shown = this.shown;
-    const onLine = shown && startsWith(path, shown.base) && (startsWith(shown.end, path) || (!!shown.root && startsWith(path, shown.root)));
-    if (shown && !onLine) {
-      if (shown.root) deleteNode(this.game, shown.root);
-      this.shown = undefined;
-      this.lineOrigin = undefined;
-    }
+    const onLine = shown && startsWith(path, shown.base) && (startsWith(shown.end, path) || shown.roots.some((root) => startsWith(path, root)));
+    if (shown && !onLine) this.dropShown();
     if (moved && path.length) playSound(soundFor(this.node.san, positionFromFen(this.node.fen).isEnd()));
   }
 }

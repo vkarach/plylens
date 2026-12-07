@@ -28,6 +28,10 @@
     let path: Path = [];
     let row: Extract<Row, { kind: 'move' }> | undefined;
     while (parent.children.length) {
+      if (path.length >= session.line.length) {
+        out.push({ kind: 'vars', lines: parent.children.map((a) => ({ node: a, path: [...path, a.id] })) });
+        break;
+      }
       const [main, ...alts] = parent.children;
       const cell = { node: main, path: [...path, main.id] };
       const { number, white } = moveNumber(main);

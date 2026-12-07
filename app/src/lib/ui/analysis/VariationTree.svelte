@@ -25,7 +25,7 @@
   let statusTimer: ReturnType<typeof setTimeout> | undefined;
 
   const targetNode = $derived(findNode(session.game, target));
-  const onMainline = $derived(target.every((id, i) => findNode(session.game, target.slice(0, i))?.children[0]?.id === id));
+  const inGame = $derived(target.every((id, i) => session.line[i] === id));
   const menuLabel = $derived(target.length && targetNode ?`Actions for ${moveLabel(targetNode)}` : 'Move actions');
 
   function pathOf(element: EventTarget | null): Path | undefined {
@@ -170,7 +170,7 @@
       <button type="button" role={nativeGroup ? undefined : 'menuitem'} onpointermove={hover} onclick={() => run((p) => session.deleteAt(p))}>
         Delete from here
       </button>
-      {#if !onMainline}
+      {#if !inGame}
         <button type="button" role={nativeGroup ? undefined : 'menuitem'} onpointermove={hover} onclick={() => run((p) => session.promote(p))}>
           Promote variation
         </button>

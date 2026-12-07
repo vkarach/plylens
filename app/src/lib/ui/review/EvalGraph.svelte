@@ -12,8 +12,8 @@
   let { review }: { review?: Review } = $props();
 
   const mine = $derived(session.orientation);
-  const series = $derived((review ? whiteWinSeries(session.game, (id) => session.reviewed(id)) : []).map((w) => (mine === 'white' ? w : 100 - w)));
-  const length = $derived(mainline(session.game).length);
+  const series = $derived((review ? whiteWinSeries(session.mainGame, (id) => session.reviewed(id)) : []).map((w) => (mine === 'white' ? w : 100 - w)));
+  const length = $derived(mainline(session.mainGame).length);
   const plies = $derived(Math.max(length, 1));
   const duration = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280);
   const span = new Tween(untrack(() => plies), { easing: cubicOut });
@@ -43,16 +43,16 @@
   const outline = $derived(points.length ? `M0 ${points[0].y} ${lines}` : '');
   const moments = $derived.by(() => {
     const keys = new Set(review?.keyMoments);
-    const nodes = mainline(session.game);
+    const nodes = mainline(session.mainGame);
     return nodes.flatMap((node, i) => {
-      const before = i ? nodes[i - 1].fen : session.game.root.fen;
+      const before = i ? nodes[i - 1].fen : session.mainGame.root.fen;
       const move = keys.has(node.id) && positionFromFen(before).turn === mine ? session.reviewed(node.id) : undefined;
       return move && i + 1 < series.length ? [{ id: node.id, ply: i + 1, win: series[i + 1], color: BADGES[move.classification].color }] : [];
     });
   });
-  const ply = $derived(mainlinePly(session.game, session.path));
+  const ply = $derived(mainlinePly(session.mainGame, session.path));
   const valuetext = $derived.by(() => {
-    const node = mainline(session.game)[ply - 1];
+    const node = mainline(session.mainGame)[ply - 1];
     return node ? describeMove(node, session.reviewed(node.id)?.classification) : 'Start position';
   });
 </script>
@@ -76,7 +76,7 @@
     value={ply}
     aria-label="Evaluation graph"
     aria-valuetext={valuetext}
-    oninput={(e) => session.goTo(mainlinePath(session.game, e.currentTarget.valueAsNumber))}
+    oninput={(e) => session.goTo(mainlinePath(session.mainGame, e.currentTarget.valueAsNumber))}
   />
 </div>
 

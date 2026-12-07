@@ -1,8 +1,9 @@
-import { mainline, type Game, type Path } from '../../game/tree';
+import type { Game, Path } from '../../game/tree';
 import type { ReviewStatus } from '../../state/session.svelte';
 
 export interface AutoReviewTarget {
   readonly game: Game;
+  readonly line: Path;
   readonly reviewStatus: ReviewStatus;
   readonly lineOrigin: Path | undefined;
 }
@@ -19,7 +20,7 @@ export class AutoReviewer {
 
   check(enabled: boolean): void {
     const { game, reviewStatus, lineOrigin } = this.target;
-    const line = mainline(game).map((n) => n.id).join();
+    const line = this.target.line.join();
     if (game !== this.game) {
       this.game = game;
       this.quiet = !line;

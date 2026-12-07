@@ -8,6 +8,6 @@ export function startReview(opts: { quiet?: boolean } = {}): void {
   const { flavor, reviewDepth: depth } = settings;
   void session
     .startReview(async (game, onProgress, signal) => runReview(game, await enginePool(flavor), { depth, flavor }, onProgress, signal), opts)
-    .then(() => (session.reviewStatus === 'complete' && session.review ? library.record(session.game, session.review) : undefined))
+    .then(() => (session.reviewStatus === 'complete' && session.review ? library.record(session.mainGame, session.review) : undefined))
     .catch((error: unknown) => console.warn('level not recorded', error));
 }
