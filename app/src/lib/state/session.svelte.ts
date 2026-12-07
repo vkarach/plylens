@@ -50,6 +50,7 @@ export class Session {
   reviewProgress: number | undefined = $state();
   reviewError: string | undefined = $state();
   autoplaying = $state(false);
+  concealed = $state(false);
 
   node: GameNode = $derived(nodeAt(this.game, this.path));
   private reviewIndex = $derived(new Map(this.review?.moves.map((m) => [m.nodeId, m])));
@@ -81,6 +82,7 @@ export class Session {
     this.lineOrigin = undefined;
     this.game = game;
     this.review = undefined;
+    this.concealed = false;
     this.explored.clear();
     this.reviewError = undefined;
     this.tab = !game.root.children.length && game.headers.FEN ? 'analysis' : 'review';
@@ -94,7 +96,23 @@ export class Session {
   }
 
   reviewed(nodeId: string): ReviewedMove | undefined {
+    if (this.concealed) return undefined;
     return this.reviewIndex.get(nodeId) ?? this.explored.get(nodeId);
+  }
+
+  conceal(hidden: boolean): void {
+    this.concealed = hidden;
+    if (hidden) this.cancelReview();
+  }
+
+  // appends to a live game, following it only when its end is on screen
+  extend(end: Path, uci: string): Path {
+    const following = end.length === this.path.length && startsWith(this.path, end);
+    const next = addMove(this.game, end, uci);
+    this.keepShownAt(next);
+    promoteVariation(this.game, next);
+    if (following) this.goTo(next);
+    return next;
   }
 
   addExplored(move: ReviewedMove): void {
