@@ -1,10 +1,12 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { botPlay } from '../../bot/current';
   import { openStored } from '../../import/open';
   import { library } from '../../state/library.svelte';
   import { settings } from '../../state/settings.svelte';
   import type { GameSource, StoredGame } from '../../storage/db';
   import { DIALOG } from '../dialogs';
+  import { discard } from '../discard.svelte';
   import { formatGameMeta, formatPlayer } from '../format';
   import Modal from '../Modal.svelte';
 
@@ -36,8 +38,8 @@
     return undefined;
   }
 
-  function show(game: StoredGame) {
-    openStored(game, userFor(game.source));
+  async function show(game: StoredGame) {
+    if (!botPlay.inProgress || (await discard.ask())) openStored(game, userFor(game.source));
     void modal.close();
   }
 

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { botPlay } from '../../bot/current';
   import { summarize, type GameSummary } from '../../game/pgn';
   import type { Game } from '../../game/tree';
   import { fetchChesscomGames } from '../../import/chesscom';
@@ -10,6 +11,7 @@
   import { settings } from '../../state/settings.svelte';
   import type { GameSource } from '../../storage/db';
   import { DIALOG } from '../dialogs';
+  import { discard } from '../discard.svelte';
   import { formatGameMeta, formatPlayer } from '../format';
   import Modal from '../Modal.svelte';
   import Tabs from '../Tabs.svelte';
@@ -77,8 +79,10 @@
   }
 
   async function choose(game: Game, source: GameSource, user?: string) {
-    await openImported(game, source, user);
+    const kept = botPlay.inProgress && !(await discard.ask());
+    if (!kept) await openImported(game, source, user);
     await modal.close();
+    return !kept;
   }
 
   async function deliver(games: Game[], source: GameSource, user?: string) {
@@ -98,7 +102,7 @@
       void fail('paste', error);
       return;
     }
-    void deliver(games, textSource(text)).then(() => (text = ''), (error: unknown) => fail('paste', error));
+    void deliver(games, textSource(text)).then((opened) => opened !== false && (text = ''), (error: unknown) => fail('paste', error));
   }
 
   async function importFile(file: File) {

@@ -7,6 +7,7 @@
   import { session } from '../../state/session.svelte';
   import { settings } from '../../state/settings.svelte';
   import { DIALOG } from '../dialogs';
+  import { discard } from '../discard.svelte';
   import Modal from '../Modal.svelte';
   import Avatar from './Avatar.svelte';
 
@@ -29,9 +30,10 @@
   const finished = $derived(!!outcomeOf(session.game, session.path));
   const from = $derived(finished ? 'start' : settings.botFrom);
 
-  function onsubmit(event: SubmitEvent) {
+  async function onsubmit(event: SubmitEvent) {
     event.preventDefault();
     void modal.close();
+    if (botPlay.inProgress && !(await discard.ask())) return;
     void botPlay.start({
       rating: settings.botRating,
       color: settings.botColor,

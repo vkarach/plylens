@@ -65,6 +65,10 @@ export class BotPlay {
     return this.state === 'loading' || this.state === 'playing' || this.state === 'failed';
   }
 
+  get inProgress(): boolean {
+    return this.active && this.end.length > this.startPly;
+  }
+
   get turn(): Color | undefined {
     return this.game && this.state !== 'idle' ? this.turnAt(this.end.length) : undefined;
   }

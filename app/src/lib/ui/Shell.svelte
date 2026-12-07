@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { decodeDeepLink } from '@ca/shared';
   import Board from '../board/Board.svelte';
   import type { Arrow, BoardBadge } from '../board/logic';
   import { positionFromFen } from '../game/tree';
@@ -10,6 +11,8 @@
   import Controls from './Controls.svelte';
   import EvalBar from './EvalBar.svelte';
   import GameActions from './GameActions.svelte';
+  import DiscardDialog from './DiscardDialog.svelte';
+  import { discard } from './discard.svelte';
   import AnalysisPanel from './analysis/AnalysisPanel.svelte';
   import { live } from './analysis/live.svelte';
   import { describeMove } from './format';
@@ -105,9 +108,16 @@
   const move = (uci: string) => (botPlay.active ? botPlay.userMove(uci) : session.play(uci));
   const playing = $derived(botPlay.state !== 'idle');
 
-  onMount(() => {
-    applyDeepLink(location.hash);
-  });
+  async function followLink() {
+    const { hash } = location;
+    if (botPlay.inProgress && decodeDeepLink(hash) && !(await discard.ask())) {
+      history.replaceState(history.state, '', location.pathname + location.search);
+      return;
+    }
+    applyDeepLink(hash);
+  }
+
+  onMount(() => void followLink());
 
   let warmed = false;
   function warmUp() {
@@ -117,7 +127,7 @@
   }
 </script>
 
-<svelte:window {onkeydown} {onmousedown} onpointerdown={warmUp} onhashchange={() => applyDeepLink(location.hash)} />
+<svelte:window {onkeydown} {onmousedown} onpointerdown={warmUp} onhashchange={followLink} />
 
 <main class="shell" class:playing bind:this={shell}>
   <h1 class="visually-hidden">ChessAnalyzer</h1>
@@ -173,6 +183,7 @@
 <Library />
 <SettingsDialog />
 <PlayDialog />
+<DiscardDialog />
 
 <style>
   .shell {

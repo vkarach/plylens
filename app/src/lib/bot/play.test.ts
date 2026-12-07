@@ -297,3 +297,15 @@ describe('restoring', () => {
     expect(play.snapshot()).toBeUndefined();
   });
 });
+
+describe('a game in progress', () => {
+  it('is one with moves played that is still running', async () => {
+    expect(play.inProgress).toBe(false);
+    await play.start(OPTIONS);
+    expect(play.inProgress).toBe(false);
+    play.userMove('e2e4');
+    expect(play.inProgress).toBe(true);
+    play.resign();
+    expect(play.inProgress).toBe(false);
+  });
+});

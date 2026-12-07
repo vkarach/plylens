@@ -1,10 +1,17 @@
 <script lang="ts">
+  import { botPlay } from '../bot/current';
   import { session } from '../state/session.svelte';
   import { DIALOG } from './dialogs';
+  import { discard } from './discard.svelte';
+
+  async function newGame() {
+    if (botPlay.inProgress && !(await discard.ask())) return;
+    session.clear();
+  }
 </script>
 
 <div class="actions" role="toolbar" aria-label="Game actions" focusgroup="toolbar wrap">
-  <button type="button" title="Start an empty game" onclick={() => session.clear()}>
+  <button type="button" title="Start an empty game" onclick={newGame}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zm0 2 5 5h-5zM11 11h2v3h3v2h-3v3h-2v-3H8v-2h3z" /></svg>
     New game
   </button>
