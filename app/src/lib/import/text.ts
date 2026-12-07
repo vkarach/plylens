@@ -1,4 +1,4 @@
-import { parsePgn } from '../game/pgn';
+import { hasVariant, parsePgn } from '../game/pgn';
 import { gameFromFen, InvalidFenError, type Game } from '../game/tree';
 import { ImportError } from './types';
 
@@ -21,6 +21,7 @@ export function importText(text: string): Game[] {
   if (looksLikeFen(trimmed)) return [gameFromFenText(trimmed)];
   // chessops turns any text into a game; one with no legal move and no start position holds nothing
   const games = parsePgn(trimmed).filter((g) => g.root.children.length || g.headers.FEN);
+  if (!games.length && hasVariant(trimmed)) throw new ImportError('invalid', 'Chess variants are not supported.');
   if (!games.length) throw new ImportError('invalid', 'No games found. Check that the text is a PGN or a FEN.');
   return games;
 }

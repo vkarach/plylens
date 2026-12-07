@@ -40,3 +40,14 @@ describe('importText', () => {
     expect(mainline(games[0]).map((n) => n.san)).toEqual(['e4', 'e5']);
   });
 });
+
+describe('chess variants', () => {
+  it('are rejected with a reason', () => {
+    expect(() => importText('[Variant "Atomic"]\n\n1. e4 e5 *')).toThrow('Chess variants are not supported.');
+  });
+
+  it('still accept standard and from-position headers', () => {
+    expect(importText('[Variant "Standard"]\n\n1. e4 *')).toHaveLength(1);
+    expect(importText('[Variant "From Position"]\n\n1. e4 *')).toHaveLength(1);
+  });
+});

@@ -6,6 +6,7 @@ import {
   Node,
   parseComment,
   parsePgn as parseChessopsPgn,
+  parseVariant,
   startingPosition,
   type Game as PgnGame,
   type PgnNodeData,
@@ -55,10 +56,17 @@ function convertChildren(pos: Chess, parent: GameNode, source: Node<PgnNodeData>
   }
 }
 
+const isVariant = (headers: Map<string, string>) => parseVariant(headers.get('Variant')) !== 'chess';
+
+export function hasVariant(text: string): boolean {
+  return parseChessopsPgn(normalizeText(text)).some((source) => isVariant(source.headers));
+}
+
 export function parsePgn(text: string): Game[] {
   const games: Game[] = [];
   for (const source of parseChessopsPgn(normalizeText(text))) {
     if (!source.headers.size && !source.moves.children.length) continue;
+    if (isVariant(source.headers)) continue;
     const pos = startingPosition(source.headers);
     if (pos.isErr) continue;
     const start = pos.value;
