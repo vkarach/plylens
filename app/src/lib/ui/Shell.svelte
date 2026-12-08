@@ -15,6 +15,7 @@
   import { discard } from './discard.svelte';
   import AnalysisPanel from './analysis/AnalysisPanel.svelte';
   import { live } from './analysis/live.svelte';
+  import { settledScore } from './analysis/settled';
   import { describeMove } from './format';
   import { claimsPointerFocus, shortcutFor, type Shortcut } from './keys';
   import { showsBest } from './review/coach';
@@ -57,14 +58,20 @@
     }
     return reviewed && showsBest(reviewed, node.uci) ? [{ from: reviewed.bestUci.slice(0, 2), to: reviewed.bestUci.slice(2, 4), brush: 'best' }] : [];
   });
-  const evalPending = $derived(session.tab === 'analysis' ? live.running : explorer.covers(session.path, exploring()));
+  const evalPending = $derived(session.reviewStatus === 'running' || (session.tab === 'analysis' ? live.running : explorer.covers(session.path, exploring())));
   const over = $derived.by(() => {
     const pos = positionFromFen(node.fen);
     return pos.hasDests() ? undefined : finalScore(pos);
   });
-  let heldScore: PositionScore | undefined;
-  // keep the previous score on screen until the new position's first result instead of snapping to even
-  const evalScore = $derived.by(() => (heldScore = session.concealed ? undefined : (over ?? liveTop?.score ?? reviewed?.scoreAfter ?? (evalPending ? heldScore : undefined))));
+  let held: { game: unknown; score: PositionScore } | undefined;
+  // keep the previous score on screen until the new position has one instead of snapping to even
+  const evalScore = $derived.by(() => {
+    const known = over ?? settledScore(liveTop, reviewed?.scoreAfter, settings.reviewDepth);
+    const previous = evalPending && held?.game === session.game ? held.score : undefined;
+    const score = session.concealed ? undefined : (known ?? previous);
+    if (score) held = { game: session.game, score };
+    return score;
+  });
   const announcement = $derived(node.san ? describeMove(node, reviewed?.classification) : 'Start position');
 
   const ACTIONS: Record<Shortcut, () => void> = {
@@ -285,8 +292,8 @@
       min-block-size: 0;
     }
 
-    .panel-body > :global(*) {
-      max-block-size: 60dvh;
+    .panel :global(.moves) {
+      max-block-size: 50dvh;
     }
   }
 </style>
