@@ -53,7 +53,7 @@ describe('SettingsDialog', () => {
 
   it('mutes sounds from a switch', async () => {
     const { getByRole } = setup();
-    await fireEvent.click(getByRole('checkbox', { name: 'Mute sounds' }));
+    await fireEvent.click(getByRole('switch', { name: 'Mute sounds' }));
     expect(settings.muted).toBe(true);
   });
 

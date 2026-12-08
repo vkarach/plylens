@@ -53,7 +53,7 @@
     </div>
     <div class="aside">
       {#if session.checkpoint}
-        <button type="button" class="back" title="Back to game (Ctrl+Left)" onclick={back}>Back to game</button>
+        <button type="button" class="back" title="Back to game (Ctrl+Left)" onclick={back}><span>Back <span class="rest">to game</span></span></button>
       {/if}
     </div>
   </div>
@@ -73,10 +73,11 @@
   /* reserved so the layout does not jump when the button appears */
   .aside {
     display: grid;
-    min-block-size: 2.25rem;
+    min-block-size: 2.75rem;
   }
 
   .back {
+    position: relative;
     padding-inline: 0.75rem;
     border-color: var(--accent-light);
     font: inherit;
@@ -84,7 +85,7 @@
     white-space: nowrap;
   }
 
-  @container (width >= 34rem) {
+  @container (width >= 23rem) {
     .row {
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
@@ -97,6 +98,23 @@
     .aside {
       grid-area: 1 / 3;
       justify-self: end;
+    }
+  }
+
+  /* beside the toolbar there is only room for the short label */
+  @container (23rem <= width < 34rem) {
+    .back {
+      padding-inline: 0.25rem;
+      font-size: 0.85em;
+    }
+
+    .rest {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
 
@@ -122,8 +140,8 @@
   button {
     display: grid;
     place-items: center;
-    min-inline-size: 2.5rem;
-    min-block-size: 2.25rem;
+    min-inline-size: clamp(2.5rem, 6.5cqi, 3.5rem);
+    min-block-size: 2.75rem;
     padding: 0.25rem 0.5rem;
     border: 1px solid transparent;
     border-radius: 6px;
@@ -146,8 +164,8 @@
   }
 
   svg {
-    inline-size: 1.25rem;
-    block-size: 1.25rem;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
     fill: currentColor;
   }
 

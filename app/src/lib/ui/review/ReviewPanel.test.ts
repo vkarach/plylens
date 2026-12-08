@@ -51,6 +51,22 @@ function review(reviewedPlies: number, ids = mainline(session.game).map((n) => n
 }
 
 describe('ReviewPanel', () => {
+  it('says only that there are no moves when nothing is loaded', () => {
+    session.load(parsePgn('*')[0], { ply: 0 });
+    const { container, getByText } = render(ReviewPanel);
+    expect(getByText('No moves yet.')).toBeTruthy();
+    expect(container.querySelector('.summary')).toBeNull();
+    expect(container.querySelector('.hint')).toBeNull();
+  });
+
+  it('keeps the result beside the names until accuracy gives it a row of its own', async () => {
+    const { container } = render(ReviewPanel);
+    expect(container.querySelector('.players')?.classList.contains('scored')).toBe(false);
+    session.review = review(2);
+    await tick();
+    expect(container.querySelector('.players')?.classList.contains('scored')).toBe(true);
+  });
+
   it('offers to start a review of an unreviewed game', async () => {
     const start = vi.spyOn(session, 'startReview').mockResolvedValue();
     const { getByRole } = render(ReviewPanel);
@@ -66,6 +82,27 @@ describe('ReviewPanel', () => {
     expect(getByRole('progressbar')).toBeTruthy();
     expect(getByRole('button', { name: 'Cancel' })).toBeTruthy();
     expect(queryByRole('button', { name: /review/ })).toBeNull();
+  });
+
+  it('reports progress inside the summary once there is a review, so nothing below it moves', () => {
+    session.review = review(1);
+    session.reviewProgress = 0.5;
+    const { container, getByRole } = render(ReviewPanel);
+    expect(getByRole('progressbar').closest('.summary')).toBeTruthy();
+    expect(container.querySelector('.run')).toBeNull();
+    session.reviewProgress = undefined;
+  });
+
+  it('keeps the rating line in place while a review has no rating yet', () => {
+    session.review = review(1);
+    const { container } = render(ReviewPanel);
+    expect(container.querySelectorAll('.summary .form')).toHaveLength(2);
+  });
+
+  it('holds the explanation box open while the selected move is analyzed', () => {
+    session.goTo(mainline(session.game).map((n) => n.id));
+    const { container } = render(ReviewPanel);
+    expect(container.querySelector('.coach')!.classList.contains('ready')).toBe(true);
   });
 
   it('reserves the graph as soon as a review starts', () => {

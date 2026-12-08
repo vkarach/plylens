@@ -65,11 +65,14 @@
     <path class="outline" d={outline} />
     <line class="mid" x1="0" x2="100" y1="50" y2="50" />
   </svg>
-  {#each moments as m (m.id)}
-    <span class="moment" style:--x={m.ply / width} style:--y="{100 - m.win}%" style:--c={m.color}></span>
-  {/each}
+  <svg class="moments" aria-hidden="true">
+    {#each moments as m (m.id)}
+      <circle cx="{(m.ply / width) * 100}%" cy="{Math.min(Math.max(100 - m.win, 9), 91)}%" r="4" fill={m.color} />
+    {/each}
+  </svg>
   <input
     type="range"
+    class:start={ply === 0}
     data-move-keys
     min="0"
     max={length}
@@ -82,7 +85,7 @@
 
 <style>
   .graph {
-    --thumb: 3px;
+    --thumb: 2px;
     position: relative;
     block-size: 4rem;
     border: 1px solid var(--eval-edge);
@@ -124,16 +127,10 @@
     vector-effect: non-scaling-stroke;
   }
 
-  .moment {
-    position: absolute;
-    inset-inline-start: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--x));
-    inset-block-start: var(--y);
-    inline-size: 0.6rem;
-    block-size: 0.6rem;
-    border: 1.5px solid var(--eval-black);
-    border-radius: 50%;
-    background: var(--c);
-    translate: -50% -50%;
+  .moments {
+    overflow: visible;
+    stroke: var(--eval-black);
+    stroke-width: 1.5;
     pointer-events: none;
   }
 
@@ -182,6 +179,14 @@
     border: 0;
     border-radius: 0;
     background: var(--accent-light);
+  }
+
+  input.start::-webkit-slider-thumb {
+    background: transparent;
+  }
+
+  input.start::-moz-range-thumb {
+    background: transparent;
   }
 
   @media (forced-colors: active) {

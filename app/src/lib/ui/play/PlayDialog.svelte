@@ -71,7 +71,7 @@
     <div class="strength">
       <label for="play-rating" class="visually-hidden">Strength</label>
       <span aria-hidden="true">{MIN_RATING}</span>
-      <input id="play-rating" type="range" min={MIN_RATING} max={MAX_RATING} step={RATING_STEP} bind:value={settings.botRating} />
+      <input id="play-rating" type="range" class="slider" style:--fill="{((settings.botRating - MIN_RATING) / (MAX_RATING - MIN_RATING)) * 100}%" min={MIN_RATING} max={MAX_RATING} step={RATING_STEP} bind:value={settings.botRating} />
       <span aria-hidden="true">{MAX_RATING}</span>
     </div>
 
@@ -291,12 +291,8 @@
     font-variant-numeric: tabular-nums;
   }
 
-  input[type='range'] {
+  .slider {
     flex: 1;
-    min-block-size: 1.5rem;
-    margin: 0;
-    accent-color: var(--accent-light);
-    cursor: pointer;
   }
 
   .hint {

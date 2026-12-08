@@ -17,7 +17,7 @@
 <div class="analysis">
   <div class="engine">
     <label class="toggle">
-      <input type="checkbox" switch checked={live.enabled} onchange={() => live.toggle()} />
+      <input type="checkbox" role="switch" switch class="switch" checked={live.enabled} onchange={() => live.toggle()} />
       Engine
     </label>
     <span class="depth" aria-live="off">{depthText}</span>
@@ -68,17 +68,6 @@
     gap: 0.5rem;
     font-weight: 600;
     cursor: pointer;
-  }
-
-  input[switch] {
-    margin: 0;
-    accent-color: var(--accent-light);
-    cursor: pointer;
-  }
-
-  input[switch]:focus-visible {
-    outline: 3px solid var(--accent-light);
-    outline-offset: 4px;
   }
 
   .depth {

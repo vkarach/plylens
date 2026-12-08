@@ -65,7 +65,7 @@
     flex: 1 1 0;
     min-inline-size: max-content;
     min-block-size: 2.75rem;
-    padding-inline: 1rem;
+    padding-inline: 0.5rem;
     border: 0;
     background: none;
     color: color-mix(in oklab, var(--text) 72%, var(--panel));

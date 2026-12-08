@@ -55,6 +55,8 @@
       <input
         id="settings-{range.key}"
         type="range"
+        class="slider"
+        style:--fill="{((settings[range.key] - range.min) / (range.max - range.min)) * 100}%"
         min={range.min}
         max={range.max}
         step={range.step}
@@ -75,6 +77,7 @@
           <input
             id="settings-flavor-{flavor.id}"
             type="radio"
+            class="radio"
             name="flavor"
             value={flavor.id}
             bind:group={settings.flavor}
@@ -91,7 +94,7 @@
     {/if}
     {@render ranges(ENGINE_RANGES)}
     <label class="toggle">
-      <input type="checkbox" switch bind:checked={settings.autoReview} />
+      <input type="checkbox" role="switch" switch class="switch" bind:checked={settings.autoReview} />
       Review games automatically
     </label>
   </fieldset>
@@ -100,7 +103,7 @@
     <legend>Sound</legend>
     {@render ranges(SOUND_RANGES)}
     <label class="toggle">
-      <input type="checkbox" switch bind:checked={settings.muted} />
+      <input type="checkbox" role="switch" switch class="switch" bind:checked={settings.muted} />
       Mute sounds
     </label>
   </fieldset>
@@ -193,19 +196,8 @@
     font-variant-numeric: tabular-nums;
   }
 
-  input {
-    margin: 0;
-    accent-color: var(--accent-light);
-    cursor: pointer;
-  }
-
-  input:disabled {
-    cursor: not-allowed;
-  }
-
-  input[type='range'] {
+  .slider {
     inline-size: 100%;
-    min-block-size: 1.5rem;
   }
 
   .install {

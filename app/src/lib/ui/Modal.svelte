@@ -8,10 +8,11 @@
     size?: 'narrow' | 'wide';
     onopen?: () => void;
     onclose?: () => void;
+    focusSelf?: boolean;
     children: Snippet;
   }
 
-  let { id, title, size = 'narrow', onopen, onclose, children }: Props = $props();
+  let { id, title, size = 'narrow', onopen, onclose, focusSelf = true, children }: Props = $props();
 
   let dialog: HTMLDialogElement;
 
@@ -31,7 +32,9 @@
   }
 
   function ontoggle(event: Event) {
-    if ((event as ToggleEvent).newState === 'open') onopen?.();
+    if ((event as ToggleEvent).newState !== 'open') return;
+    if (focusSelf) dialog.focus();
+    onopen?.();
   }
 
   const lightDismissFallback = !('closedBy' in HTMLDialogElement.prototype);
@@ -57,6 +60,7 @@
   bind:this={dialog}
   {id}
   class={size}
+  tabindex="-1"
   closedby="any"
   aria-labelledby="{id}-title"
   {oncancel}
@@ -92,6 +96,10 @@
     transition-duration: 0.2s;
     transition-timing-function: ease-out;
     transition-behavior: allow-discrete;
+  }
+
+  dialog:focus-visible {
+    outline: none;
   }
 
   .narrow {

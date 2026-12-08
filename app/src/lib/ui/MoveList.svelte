@@ -84,8 +84,10 @@
     if (list.contains(document.activeElement)) current.focus({ preventScroll: true });
     const box = list.getBoundingClientRect();
     const item = current.getBoundingClientRect();
-    if (item.top < box.top) list.scrollTop -= box.top - item.top;
-    else if (item.bottom > box.bottom) list.scrollTop += item.bottom - box.bottom;
+    // keeps the current move out of the edge fade
+    const clear = Math.max(0, Math.min(24, (box.height - item.height) / 2));
+    if (item.top < box.top + clear) list.scrollTop -= box.top + clear - item.top;
+    else if (item.bottom > box.bottom - clear) list.scrollTop += item.bottom - box.bottom + clear;
   });
 </script>
 
@@ -127,7 +129,7 @@
   {/each}
 {/snippet}
 
-<div class="moves" bind:this={list}>
+<div class="moves scroll-fade" bind:this={list}>
   {#if rows.length}
     <div class="grid">
       {#each rows as row, i (i)}
@@ -147,12 +149,14 @@
       {/each}
     </div>
   {:else}
-    <p class="empty">No moves yet. Play a move on the board.</p>
+    <p class="empty">No moves yet.</p>
   {/if}
 </div>
 
 <style>
   .moves {
+    /* contains the visually hidden labels, which would otherwise stretch the page */
+    position: relative;
     overflow-y: auto;
     scrollbar-gutter: stable;
     overscroll-behavior: contain;

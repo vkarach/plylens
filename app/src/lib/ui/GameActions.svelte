@@ -55,20 +55,20 @@
     justify-items: center;
     gap: 0.125rem;
     min-inline-size: max-content;
-    min-block-size: 3rem;
+    min-block-size: 3.5rem;
     padding: 0.25rem 0.375rem;
     border: 1px solid transparent;
     border-radius: 6px;
     background: none;
     color: var(--text);
     font: inherit;
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     cursor: pointer;
   }
 
   svg {
-    inline-size: 1.25rem;
-    block-size: 1.25rem;
+    inline-size: 1.625rem;
+    block-size: 1.625rem;
     fill: currentColor;
   }
 

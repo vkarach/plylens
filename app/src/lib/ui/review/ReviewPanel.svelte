@@ -4,7 +4,6 @@
   import AccuracySummary from './AccuracySummary.svelte';
   import CoachLine from './CoachLine.svelte';
   import EvalGraph from './EvalGraph.svelte';
-  import PerformanceShift from './PerformanceShift.svelte';
   import { startReview } from './start';
 
   const ACTION: Record<Exclude<ReviewStatus, 'running'>, string> = {
@@ -16,30 +15,48 @@
 
   const hasMoves = $derived(session.line.length > 0);
   const percent = $derived(Math.round((session.reviewProgress ?? 0) * 100));
+  const quiet = $derived(hasMoves && (session.reviewStatus === 'complete' || session.reviewStatus === 'stale'));
+  const running = $derived(session.reviewStatus === 'running');
+  const inHeader = $derived(!!session.review && (quiet || running));
   const status = $derived(session.reviewError ? `Review failed: ${session.reviewError}` : session.reviewStatus === 'complete' ? 'Review complete' : '');
 </script>
 
-<div class="review">
-  <AccuracySummary game={session.mainGame} review={session.review} orientation={session.orientation} />
+{#snippet run()}
+  {#if running}
+    <span class="live">
+      <progress aria-label="Reviewing" value={session.reviewProgress}></progress>
+      <span class="percent">{percent}%</span>
+      <button type="button" class="rerun" onclick={() => session.cancelReview()}>Cancel</button>
+    </span>
+  {:else}
+    <button type="button" class={quiet ? 'rerun' : 'primary'} onclick={() => startReview()}>{ACTION[session.reviewStatus as Exclude<ReviewStatus, 'running'>]}</button>
+  {/if}
+{/snippet}
+
+<div class="review scroll-fade">
+  {#if hasMoves || session.review}
+    <AccuracySummary game={session.mainGame} review={session.review} orientation={session.orientation} action={inHeader ? run : undefined} />
+  {/if}
 
   {#if session.review || session.reviewStatus === 'running'}<EvalGraph review={session.review} />{/if}
 
-  <PerformanceShift game={session.mainGame} review={session.review} />
-
-  {#if session.reviewStatus === 'running'}
-    <div class="run">
-      <span id="review-progress-label">Reviewing <span class="percent">{percent}%</span></span>
-      <progress aria-labelledby="review-progress-label" value={session.reviewProgress}></progress>
-      <button type="button" class="secondary" onclick={() => session.cancelReview()}>Cancel</button>
-    </div>
+  {#if running}
+    {#if !inHeader}
+      <div class="run">
+        <span id="review-progress-label">Reviewing <span class="percent">{percent}%</span></span>
+        <progress aria-labelledby="review-progress-label" value={session.reviewProgress}></progress>
+        <button type="button" class="secondary" onclick={() => session.cancelReview()}>Cancel</button>
+      </div>
+    {/if}
   {:else if hasMoves}
-    {@const quiet = session.reviewStatus === 'complete' || session.reviewStatus === 'stale'}
-    <div class="run">
-      <button type="button" class={quiet ? 'rerun' : 'primary'} onclick={() => startReview()}>{ACTION[session.reviewStatus]}</button>
-      {#if session.reviewError}<p class="error">Review failed: {session.reviewError}</p>{/if}
-    </div>
-  {:else}
-    <p class="hint">{session.game.headers.FEN ? 'This is a position, not a game. Play moves from it to review them, or use Analysis.' : 'Load a game to review it.'}</p>
+    {#if !inHeader || session.reviewError}
+      <div class="run">
+        {#if !inHeader}{@render run()}{/if}
+        {#if session.reviewError}<p class="error">Review failed: {session.reviewError}</p>{/if}
+      </div>
+    {/if}
+  {:else if session.game.headers.FEN}
+    <p class="hint">This is a position, not a game. Play moves from it to review them, or use Analysis.</p>
   {/if}
 
   {#if hasMoves}<CoachLine />{/if}
@@ -51,6 +68,7 @@
 
 <style>
   .review {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
@@ -65,8 +83,40 @@
   }
 
   .review > :global(.moves) {
-    flex: 1 0 16rem;
+    flex: 1 1 0;
+    min-block-size: 6rem;
     margin-inline: -0.75rem;
+  }
+
+  /* one scrollbar: with the table open, or on a phone, the move list grows instead of scrolling */
+  .review:has(:global(details[open])) > :global(.moves) {
+    flex: none;
+    overflow: visible;
+  }
+
+  @media (width >= 900px) and (height < 800px) {
+    .review {
+      gap: 0.5rem;
+    }
+
+    .review :global(.graph) {
+      block-size: 3rem;
+    }
+
+    .review > :global(.moves) {
+      min-block-size: 4.5rem;
+    }
+
+    .review :global(.coach.ready) {
+      min-block-size: 11.5rem;
+    }
+  }
+
+  @media (width < 900px) {
+    .review > :global(.moves) {
+      flex: none;
+      max-block-size: 50dvh;
+    }
   }
 
   .run {
@@ -83,6 +133,23 @@
     white-space: nowrap;
   }
 
+  .live {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-sub);
+    font-size: 0.85em;
+  }
+
+  .live > progress {
+    flex: none;
+    inline-size: 4rem;
+  }
+
+  .live > .rerun {
+    font-size: 1em;
+  }
+
   .percent {
     display: inline-block;
     min-inline-size: 4ch;
@@ -94,10 +161,10 @@
     flex: 1;
   }
 
-  .run > .rerun {
+  button.rerun {
     min-block-size: 1.5rem;
     margin-inline-start: auto;
-    padding: 0 0.5rem;
+    padding: 0 0 0 0.5rem;
     border: 0;
     background: none;
     color: var(--text-sub);

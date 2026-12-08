@@ -29,8 +29,7 @@ export const BADGES: Record<Classification, Badge> = {
   book: {
     label: 'Book',
     color: '#b28c6b',
-    glyph:
-      '<path d="M50 32c-9-7-20-8-28-5v44c8-3 19-2 28 5 9-7 20-8 28-5V27c-8-3-19-2-28 5z" fill="#fff"/><path d="M50 34v40" stroke="#b28c6b" stroke-width="5"/>',
+    glyph: '<path d="M45 33c-7-6-17-7-27-4v42c10-3 20-2 27 4zM55 33c7-6 17-7 27-4v42c-10-3-20-2-27 4z" fill="#fff"/>',
   },
   inaccuracy: { label: 'Inaccuracy', color: '#e2b54a', glyph: text('?!', 58) },
   mistake: { label: 'Mistake', color: '#e5893f', glyph: text('?', 70) },

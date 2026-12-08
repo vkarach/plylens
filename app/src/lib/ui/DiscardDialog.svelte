@@ -14,7 +14,7 @@
   }
 </script>
 
-<Modal bind:this={modal} id="discard-dialog" title="Discard the game in progress?" onclose={() => discard.settle(false)}>
+<Modal bind:this={modal} id="discard-dialog" title="Discard the game in progress?" focusSelf={false} onclose={() => discard.settle(false)}>
   <p>The game against the bot is not finished. It will be lost.</p>
   <div class="buttons">
     <!-- svelte-ignore a11y_autofocus -->

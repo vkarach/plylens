@@ -98,7 +98,7 @@
   </div>
 {/snippet}
 
-<div class="coach" class:ready={move && explanation}>
+<div class="coach" class:ready={anchorPath.length > 0}>
   {#if move && explanation}
     <div class="head">
       <ClassIcon classification={move.classification} />

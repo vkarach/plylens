@@ -14,7 +14,7 @@
 <style>
   .icon {
     flex: none;
-    inline-size: 1em;
-    block-size: 1em;
+    inline-size: 1.2em;
+    block-size: 1.2em;
   }
 </style>

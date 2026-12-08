@@ -25,6 +25,14 @@ describe('Modal', () => {
     expect(onopen).toHaveBeenCalledOnce();
   });
 
+  it('takes initial focus itself, however it was opened, so the close button gets no focus ring', () => {
+    const { dialog, getByRole } = setup();
+    dialog.showModal();
+    getByRole('button', { name: 'Close' }).focus();
+    dialog.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'open' }));
+    expect(document.activeElement).toBe(dialog);
+  });
+
   it('closes from its close button', async () => {
     const { component, dialog, getByRole, onclose } = setup();
     component.open();
