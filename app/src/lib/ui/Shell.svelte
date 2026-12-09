@@ -262,6 +262,12 @@
     padding-block: 0.5rem;
   }
 
+  .panel > .panel-body {
+    flex: 1;
+    min-block-size: 0;
+    block-size: auto;
+  }
+
   .panel-body > :global(*) {
     flex: 1;
   }
