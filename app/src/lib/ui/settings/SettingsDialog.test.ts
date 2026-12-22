@@ -69,4 +69,10 @@ describe('SettingsDialog', () => {
     expect(queryByRole('link', { name: 'Add to Firefox' })).toBeNull();
     expect(getByText('Available for Firefox for now.')).toBeTruthy();
   });
+
+  it('links to the privacy policy and the terms', () => {
+    const { getByRole } = setup();
+    expect(getByRole('link', { name: 'Privacy policy' }).getAttribute('href')).toBe('https://vkarach.com/privacy/');
+    expect(getByRole('link', { name: 'Terms of use' }).getAttribute('href')).toBe('https://vkarach.com/terms/');
+  });
 });

@@ -123,6 +123,11 @@
       <p class="hint">Available for Firefox for now.</p>
     {/if}
   </fieldset>
+
+  <nav class="legal" aria-label="Legal">
+    <a href="https://vkarach.com/privacy/" target="_blank" rel="noopener">Privacy policy</a>
+    <a href="https://vkarach.com/terms/" target="_blank" rel="noopener">Terms of use</a>
+  </nav>
 </Modal>
 
 <style>
@@ -217,6 +222,23 @@
   .install:focus-visible {
     outline: 2px solid var(--accent-light);
     outline-offset: 2px;
+  }
+
+  .legal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    padding-block-start: 1rem;
+    border-block-start: 1px solid var(--bg-over);
+    font-size: 0.875rem;
+  }
+
+  .legal a {
+    color: color-mix(in oklab, var(--text) 70%, var(--panel));
+  }
+
+  .legal a:hover {
+    color: var(--text);
   }
 
   .toggle {
